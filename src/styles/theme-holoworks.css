@@ -1,0 +1,64 @@
+/*
+ * HoloWorks theme layer — project customizations on top of stock shadcn.
+ *
+ * globals.css is kept as close as possible to shadcn's generated output so it
+ * stays easy to diff and re-generate with the CLI. Everything HoloWorks-specific
+ * lives here and is pulled into the same Tailwind build via a single `@import`
+ * in globals.css (placed after `@import 'tailwindcss'`, so these `@theme` keys
+ * merge into the build and the `@apply` rules resolve).
+ */
+
+/* Third-party canvas styles for the editor (ReactFlow / xyflow). Unlayered, so
+   they keep priority over Tailwind's layered preflight. */
+/* [ds-playground] Đã bỏ import CSS của @xyflow/react: Playground không dùng canvas sơ đồ. */
+
+@theme inline {
+  /* Runtime status palette, beyond shadcn's built-in `destructive` (= failed).
+     It maps the engine ActionStatus onto color. `running` is its OWN hue so it
+     never borrows the brand `--primary`; the brand marks focus / selection
+     only, status carries what the system is doing. `success` = done / ready,
+     `warning` = pending. Status is never color alone — pair with icon + label.
+     See ADR 0004 (docs/adr/0004-status-tone-layer.md). */
+  --color-running: var(--running);
+  --color-running-foreground: var(--running-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+}
+
+:root {
+  --running: oklch(0.58 0.15 237); /* azure: the live / running state */
+  --running-foreground: oklch(0.985 0 0);
+  --success: oklch(0.6 0.145 150);
+  --success-foreground: oklch(0.985 0 0);
+  --warning: oklch(0.77 0.16 75);
+  --warning-foreground: oklch(0.205 0 0);
+}
+
+.dark {
+  --running: oklch(0.7 0.15 237); /* azure, brighter on near-black */
+  --running-foreground: oklch(0.205 0 0);
+  --success: oklch(0.7 0.15 150);
+  --success-foreground: oklch(0.205 0 0);
+  --warning: oklch(0.82 0.15 80);
+  --warning-foreground: oklch(0.205 0 0);
+}
+
+@layer base {
+  body {
+    /* The app shell is pinned to the viewport (see SidebarProvider h-svh).
+       Lock the document so it never scrolls and never rubber-bands; every
+       scroll lives inside a view body, not the window. */
+    @apply overflow-hidden;
+  }
+
+  /* Reduced motion: the live-state pulse is a glanceable cue, but status is
+     never colour/motion alone (every state also carries a dot shape + label),
+     so holding it still costs the user no information. */
+  @media (prefers-reduced-motion: reduce) {
+    .animate-pulse {
+      animation: none;
+    }
+  }
+}

@@ -1,0 +1,12 @@
+/*
+ * CSS nhúng vào file HTML xuất ra. File này được import với đuôi `?inline`,
+ * nên Vite + Tailwind build nó thành MỘT CHUỖI CSS (không chèn vào trang Playground).
+ */
+@import '../../styles/app.css';
+
+/* globals.css của team khóa cuộn (vì app là một khung cố định).
+   Trang HTML xuất ra là trang tĩnh bình thường, nên mở lại cuộn. */
+html,
+body {
+  overflow: auto;
+}

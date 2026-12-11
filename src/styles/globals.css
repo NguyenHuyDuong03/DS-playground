@@ -1,0 +1,307 @@
+@import 'tailwindcss';
+@import 'shadcn/tailwind.css';
+@import './theme-holoworks.css';
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/geist";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  /* Two faces, and there is no third. No `--font-heading` token exists. As an
+     alias of the sans face it would make the `font-heading` class shadcn
+     writes on a title slot look harmless, yet it is a second name for one face
+     that `Title` does not use: the day the alias pointed somewhere else, those
+     slots would leave the Title tier in silence. A re-add brings the class
+     back; the `font-family` rule reports it, and the fix is to delete the
+     class, not to add the token. */
+  --font-sans: 'Geist Variable', sans-serif;
+  /* The system mono (SF Mono on macOS). */
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  /* The four role weights:
+     `font-medium` is the control weight, `font-semibold` the header weight,
+     `font-badge` the badge weight, and `font-normal` stays the body weight. A
+     shadcn primitive that writes `font-medium` lands on the control role. */
+  --font-weight-medium: 435;
+  --font-weight-semibold: 520;
+  --font-weight-badge: 500;
+  /* The control height as `h-control`. */
+  --spacing-control: var(--control-height);
+  /* The corner scale, each step an offset of the 8px base: 5px for the
+     20px button, 6px for the 24px one, the base, and the card at the base
+     plus 4px. 2xl and up are fixed values, off the scale, so the
+     radius-scale rule refuses them. */
+  --radius-sm: calc(var(--radius) - 3px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: 1rem;
+  --radius-3xl: 1.5rem;
+  --radius-4xl: 2rem;
+  /* The overlay shadows (a shadow is for an overlay only). A tight contact shadow under a wide soft one; `.dark`
+     deepens the soft part. */
+  --shadow-sm: 0 1px 2px 0 oklch(0.145 0 0 / 6%), 0 2px 8px 0 var(--shadow-color);
+  --shadow-md: 0 2px 4px 0 oklch(0.145 0 0 / 7%), 0 6px 16px 0 var(--shadow-color);
+  --shadow-lg: 0 4px 8px 0 oklch(0.145 0 0 / 8%), 0 12px 28px -2px var(--shadow-color);
+  --shadow-popover: 0 8px 24px var(--shadow-popover-far), 0 2px 6px var(--shadow-popover-near);
+  /* The focus mark: a gap in the page background, the ring, and a soft
+     glow. */
+  --shadow-focus:
+    inset 0 0 0 1px var(--background),
+    0 0 0 var(--focus-ring-width) var(--ring),
+    0 0 6px 1px color-mix(in oklab, var(--ring) 60%, transparent);
+  --shadow-focus-danger:
+    inset 0 0 0 1px var(--background),
+    0 0 0 var(--focus-ring-width) var(--destructive),
+    0 0 6px 1px color-mix(in oklab, var(--destructive) 60%, transparent);
+}
+
+:root {
+  --radius: 0.5rem;
+  --shadow-color: oklch(0.145 0 0 / 8%);
+  --shadow-popover-far: oklch(0 0 0 / 12%);
+  --shadow-popover-near: oklch(0 0 0 / 8%);
+  --focus-ring-width: 1px;
+  /* 32px on touch. A mouse or trackpad drops it to 28px, below. */
+  --control-height: 2rem;
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.145 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.145 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.145 0 0);
+  --primary: oklch(0.701 0.177 48.9); /* brand orange #F37620 */
+  --primary-foreground: oklch(0.16 0 0); /* near-black: WCAG AA on the orange */
+  --secondary: oklch(0.97 0 0);
+  --secondary-foreground: oklch(0.205 0 0);
+  --muted: oklch(0.97 0 0);
+  --muted-foreground: oklch(0.556 0 0);
+  --accent: oklch(0.97 0 0);
+  --accent-foreground: oklch(0.205 0 0);
+  --destructive: oklch(0.577 0.245 27.325);
+  --border: oklch(0.922 0 0);
+  --input: oklch(0.922 0 0);
+  --ring: oklch(0.701 0.177 48.9); /* brand orange focus ring */
+  --chart-1: oklch(0.646 0.222 41.116);
+  --chart-2: oklch(0.6 0.118 184.704);
+  --chart-3: oklch(0.398 0.07 227.392);
+  --chart-4: oklch(0.828 0.189 84.429);
+  --chart-5: oklch(0.769 0.188 70.08);
+  --sidebar: oklch(0.985 0 0);
+  --sidebar-foreground: oklch(0.145 0 0);
+  --sidebar-primary: oklch(0.205 0 0);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.97 0 0);
+  --sidebar-accent-foreground: oklch(0.205 0 0);
+  --sidebar-border: oklch(0.922 0 0);
+  --sidebar-ring: oklch(0.708 0 0);
+}
+
+/* The control height under a precise pointer: a mouse or a trackpad. */
+@media (hover: hover) and (pointer: fine), (hover: hover) and (pointer: none) {
+  :root {
+    --control-height: 1.75rem;
+  }
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --focus-ring-width: 2px;
+  }
+}
+
+.dark {
+  --shadow-color: oklch(0 0 0 / 24%);
+  --shadow-popover-far: oklch(0 0 0 / 32%);
+  --shadow-popover-near: oklch(0 0 0 / 20%);
+  --background: oklch(0.145 0 0);
+  --foreground: oklch(0.985 0 0);
+  --card: oklch(0.205 0 0);
+  --card-foreground: oklch(0.985 0 0);
+  --popover: oklch(0.205 0 0);
+  --popover-foreground: oklch(0.985 0 0);
+  --primary: oklch(0.701 0.177 48.9); /* brand orange #F37620 */
+  --primary-foreground: oklch(0.16 0 0); /* near-black: WCAG AA on the orange */
+  --secondary: oklch(0.269 0 0);
+  --secondary-foreground: oklch(0.985 0 0);
+  --muted: oklch(0.269 0 0);
+  --muted-foreground: oklch(0.708 0 0);
+  --accent: oklch(0.269 0 0);
+  --accent-foreground: oklch(0.985 0 0);
+  --destructive: oklch(0.704 0.191 22.216);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: oklch(0.701 0.177 48.9); /* brand orange focus ring */
+  --chart-1: oklch(0.488 0.243 264.376);
+  --chart-2: oklch(0.696 0.17 162.48);
+  --chart-3: oklch(0.769 0.188 70.08);
+  --chart-4: oklch(0.627 0.265 303.9);
+  --chart-5: oklch(0.645 0.246 16.439);
+  --sidebar: oklch(0.205 0 0);
+  --sidebar-foreground: oklch(0.985 0 0);
+  --sidebar-primary: oklch(0.488 0.243 264.376);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.269 0 0);
+  --sidebar-accent-foreground: oklch(0.985 0 0);
+  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-ring: oklch(0.556 0 0);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  /* The Body tier is the document default, not a class a component opts into.
+     Without this, the document keeps the browser's 16px and every author has to
+     write `text-sm` by hand to reach the tier the design system already
+     declares — which is how a size class ends up on hundreds of lines. Setting
+     it here is what lets the Body tier say "the default is inherited, never
+     spelled". The Body tier is 14px on a 20px line.
+
+     It goes on `body`, never on `html`. A font size on the root element also
+     redefines `rem`, so `html { font-size: 0.75rem }` would rescale every
+     rem-based utility in the app at once: `text-sm` becomes 10.5px, `h-7`
+     becomes 21px, and inherited text ends up LARGER than a Title. `body` sets
+     the inherited size and leaves the rem unit at the browser's 16px. */
+  body {
+    @apply bg-background text-foreground text-sm/5;
+  }
+  button:not(:disabled), [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+  /* The window never scrolls: every layer is fixed to the
+     window, and a Document page scrolls inside ViewShell. */
+  html {
+    @apply font-sans;
+    overflow: hidden;
+  }
+}
+
+/* The trace of an emit on the Run canvas. It grows from the emit line in 0.9s;
+   a trace drawn for a new emit fades out by 3s, the moment the canvas removes
+   it. With reduced motion nothing grows or fades. */
+@keyframes emit-trace-grow {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes emit-trace-fade {
+  0%,
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@layer components {
+  .emit-trace-reveal {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 0;
+    animation: emit-trace-grow 0.9s ease-out;
+  }
+  .emit-trace-timed {
+    animation: emit-trace-fade 3s linear forwards;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .emit-trace-reveal,
+    .emit-trace-timed {
+      animation: none;
+    }
+  }
+}
+
+/* A Document page fades over 48px at an end with more content past it
+   (DESIGN.md §4). The browser moves the two fade lengths with the scroll
+   position of the page's viewport, so a scroll and a change in the page's
+   height both move the fade, with no script. A page that fits has no scroll
+   range, so its timeline is inactive and both lengths stay 0. A browser
+   without scroll-driven animations shows no fade. The viewport names the
+   timeline; `timeline-scope` lifts the name to the wrapper that holds the
+   mask. `animation` resets `animation-timeline`, so the timeline comes after
+   it. */
+@property --fade-top {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@property --fade-bottom {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@keyframes page-fade-top {
+  from {
+    --fade-top: 0px;
+  }
+  to {
+    --fade-top: calc(var(--spacing) * 12);
+  }
+}
+@keyframes page-fade-bottom {
+  from {
+    --fade-bottom: calc(var(--spacing) * 12);
+  }
+  to {
+    --fade-bottom: 0px;
+  }
+}
+@layer components {
+  .page-fade {
+    timeline-scope: --page;
+    mask-image: linear-gradient(
+      to bottom,
+      transparent,
+      black var(--fade-top),
+      black calc(100% - var(--fade-bottom)),
+      transparent
+    );
+    animation:
+      page-fade-top linear both,
+      page-fade-bottom linear both;
+    animation-timeline: --page, --page;
+    animation-range:
+      0px calc(var(--spacing) * 12),
+      calc(100% - var(--spacing) * 12) 100%;
+  }
+  /* Only the page's own viewport: a second timeline of the same name in
+     scope would switch both off. */
+  .page-fade > [data-slot='scroll-area'] > [data-slot='scroll-area-viewport'] {
+    scroll-timeline: --page y;
+  }
+}

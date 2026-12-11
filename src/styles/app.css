@@ -1,0 +1,3 @@
+/* Điểm vào CSS của repo: hệ thống của team trước, theme riêng sau (ghi đè màu). */
+@import './globals.css';
+@import './theme-clean-slate.css';

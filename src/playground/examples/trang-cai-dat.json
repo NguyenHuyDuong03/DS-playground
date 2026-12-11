@@ -1,0 +1,211 @@
+{
+  "version": 2,
+  "name": "Trang cài đặt",
+  "savedAt": "2026-12-11T00:00:00.000Z",
+  "data": {
+    "root": {
+      "props": {
+        "padding": "12",
+        "gap": "12",
+        "maxWidth": "none",
+        "content": [
+          {
+            "type": "Stack",
+            "props": {
+              "id": "stack-header",
+              "direction": "row",
+              "gap": "8",
+              "align": "center",
+              "justify": "between",
+              "wrap": true,
+              "layout": {
+                "width": "full",
+                "align": "auto"
+              },
+              "items": [
+                {
+                  "type": "Badge",
+                  "props": {
+                    "id": "badge-1",
+                    "label": "Bản nháp",
+                    "variant": "secondary",
+                    "layout": {
+                      "width": "auto",
+                      "align": "auto"
+                    }
+                  }
+                },
+                {
+                  "type": "Stack",
+                  "props": {
+                    "id": "stack-actions",
+                    "direction": "row",
+                    "gap": "8",
+                    "align": "center",
+                    "justify": "end",
+                    "wrap": false,
+                    "layout": {
+                      "width": "auto",
+                      "align": "auto"
+                    },
+                    "items": [
+                      {
+                        "type": "Button",
+                        "props": {
+                          "id": "button-1",
+                          "label": "Hủy",
+                          "variant": "outline",
+                          "size": "default",
+                          "icon": "none",
+                          "iconPosition": "start",
+                          "disabled": false,
+                          "layout": {
+                            "width": "auto",
+                            "align": "auto"
+                          }
+                        }
+                      },
+                      {
+                        "type": "Button",
+                        "props": {
+                          "id": "button-2",
+                          "label": "Tạo mới",
+                          "variant": "default",
+                          "size": "default",
+                          "icon": "plus",
+                          "iconPosition": "start",
+                          "disabled": false,
+                          "layout": {
+                            "width": "auto",
+                            "align": "auto"
+                          }
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "type": "Grid",
+            "props": {
+              "id": "grid-1",
+              "columns": "2",
+              "gap": "12",
+              "layout": {
+                "width": "full",
+                "align": "auto"
+              },
+              "items": [
+                {
+                  "type": "Card",
+                  "props": {
+                    "id": "card-1",
+                    "size": "default",
+                    "maxWidth": "none",
+                    "title": "Thông tin",
+                    "description": "Tên và email liên hệ.",
+                    "gap": "12",
+                    "layout": {
+                      "width": "full",
+                      "align": "auto"
+                    },
+                    "content": [
+                      {
+                        "type": "Label",
+                        "props": {
+                          "id": "label-1",
+                          "text": "Họ tên",
+                          "layout": {
+                            "width": "auto",
+                            "align": "auto"
+                          }
+                        }
+                      },
+                      {
+                        "type": "Input",
+                        "props": {
+                          "id": "input-1",
+                          "type": "text",
+                          "placeholder": "Nguyễn Văn A",
+                          "required": false,
+                          "readOnly": false,
+                          "disabled": false,
+                          "layout": {
+                            "width": "full",
+                            "align": "auto"
+                          }
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "type": "Card",
+                  "props": {
+                    "id": "card-2",
+                    "size": "sm",
+                    "maxWidth": "none",
+                    "title": "Bảo mật",
+                    "description": "Đổi mật khẩu đăng nhập.",
+                    "gap": "8",
+                    "layout": {
+                      "width": "full",
+                      "align": "auto"
+                    },
+                    "content": [
+                      {
+                        "type": "Label",
+                        "props": {
+                          "id": "label-2",
+                          "text": "Mật khẩu mới",
+                          "layout": {
+                            "width": "auto",
+                            "align": "auto"
+                          }
+                        }
+                      },
+                      {
+                        "type": "Input",
+                        "props": {
+                          "id": "input-2",
+                          "type": "text",
+                          "placeholder": "••••••",
+                          "required": false,
+                          "readOnly": false,
+                          "disabled": false,
+                          "layout": {
+                            "width": "full",
+                            "align": "auto"
+                          }
+                        }
+                      },
+                      {
+                        "type": "Button",
+                        "props": {
+                          "id": "button-3",
+                          "label": "Lưu",
+                          "variant": "secondary",
+                          "size": "sm",
+                          "icon": "check",
+                          "iconPosition": "end",
+                          "disabled": false,
+                          "layout": {
+                            "width": "auto",
+                            "align": "end"
+                          }
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "content": []
+  }
+}
