@@ -79,8 +79,11 @@ export const config: PlaygroundConfig = {
     defaultProps: { ...defaultPageProps, content: [] },
     // Khung ngoài cùng của canvas, cũng là khung của file HTML xuất ra.
     render: ({ padding = '12', gap = '12', maxWidth = 'none', content: Content }) => (
-      <div className={cn('min-h-svh bg-background text-foreground', spacingSteps[padding].padding)}>
-        <Content className={cn('mx-auto flex min-h-24 flex-col items-start', spacingSteps[gap].gap, maxWidths[maxWidth].className)} />
+      <div className={cn('flex min-h-svh flex-col bg-background text-foreground', spacingSteps[padding].padding)}>
+        {/* flex-1: vùng thả giãn hết trang, kéo vào chỗ nào cũng thả được. */}
+        <Content
+          className={cn('mx-auto flex w-full flex-1 flex-col items-start', spacingSteps[gap].gap, maxWidths[maxWidth].className)}
+        />
       </div>
     ),
   },

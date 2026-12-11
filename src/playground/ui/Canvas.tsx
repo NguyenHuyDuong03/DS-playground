@@ -1,58 +1,55 @@
-import { Puck } from '@puckeditor/core';
-import { MonitorIcon, SmartphoneIcon, TabletIcon } from 'lucide-react';
-import { useState } from 'react';
+import { createUsePuck, Puck } from '@puckeditor/core';
+import { MousePointerClickIcon } from 'lucide-react';
 
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import type { PlaygroundConfig } from '@/playground/puck.config';
 
-// Các khung màn hình của canvas. Desktop chiếm toàn bộ bề ngang cột giữa.
-const viewports = {
-  desktop: { label: 'Desktop', width: '100%', icon: MonitorIcon },
-  tablet: { label: 'Tablet', width: '768px', icon: TabletIcon },
-  mobile: { label: 'Mobile', width: '375px', icon: SmartphoneIcon },
-} as const;
+import { viewports, type ViewportId } from './viewports';
 
-type ViewportId = keyof typeof viewports;
+const usePuck = createUsePuck<PlaygroundConfig>();
 
-/** Cột giữa: thanh chọn khung màn hình + vùng kéo thả của Puck. */
-export function Canvas() {
-  const [viewport, setViewport] = useState<ViewportId>('desktop');
-  const current = viewports[viewport];
+/**
+ * Cột giữa: nền chấm lưới + một "frame" có bề ngang đúng khung màn hình đang chọn.
+ * Frame hẹp hơn chỗ trống thì nằm giữa; rộng hơn thì co lại vừa cột (max-w-full).
+ */
+export function Canvas({ viewport }: { viewport: ViewportId }) {
+  const { label, width } = viewports[viewport];
+  const isEmpty = usePuck((state) => {
+    const content = state.appState.data.root.props?.content;
+    return !Array.isArray(content) || content.length === 0;
+  });
 
   return (
-    <div className="flex h-full flex-col">
-      <div className="flex items-center justify-center gap-3 border-b px-3 py-2">
-        <ToggleGroup
-          type="single"
-          variant="outline"
-          size="sm"
-          value={viewport}
-          // Radix trả về "" khi bấm lại nút đang chọn: giữ nguyên lựa chọn cũ.
-          onValueChange={(value) => value && setViewport(value as ViewportId)}
-          aria-label="Khung màn hình"
-        >
-          {(Object.keys(viewports) as ViewportId[]).map((id) => {
-            const { label, icon: Icon } = viewports[id];
-            return (
-              <ToggleGroupItem key={id} value={id} aria-label={label}>
-                <Icon />
-                {label}
-              </ToggleGroupItem>
-            );
-          })}
-        </ToggleGroup>
-        <span className="w-16 text-xs text-muted-foreground tabular-nums">
-          {current.width === '100%' ? 'Tự co giãn' : current.width}
-        </span>
-      </div>
+    <div className="ds-canvas-bg h-full overflow-auto">
+      <div className="flex min-h-full flex-col px-8 pt-6 pb-10">
+        <div className="mx-auto flex w-full flex-1 flex-col" style={{ maxWidth: width }}>
+          {/* Nhãn frame như trong Figma: tên khung + bề ngang. */}
+          <div className="flex items-baseline gap-2 pb-2 text-xs text-muted-foreground">
+            <span className="font-medium text-foreground">{label}</span>
+            <span className="tabular-nums">{width}px</span>
+          </div>
 
-      <div className="flex-1 overflow-auto bg-muted p-6">
-        {/* Canvas chạy trong iframe, nên media query trong component phản ứng đúng theo bề ngang khung này. */}
-        <div
-          className="mx-auto h-full max-w-full overflow-hidden rounded-lg bg-background shadow-sm ring-1 ring-foreground/10 transition-[width]"
-          style={{ width: current.width }}
-        >
-          <Puck.Preview />
+          {/* grid: phần tử con (khung Preview của Puck) giãn hết chiều cao, iframe 100% mới có chỗ. */}
+          <div className="relative grid flex-1 overflow-hidden rounded-lg bg-background shadow-md ring-1 ring-foreground/8">
+            {/* Canvas chạy trong iframe, nên media query của component phản ứng đúng theo bề ngang frame. */}
+            <Puck.Preview />
+            {isEmpty && <EmptyHint />}
+          </div>
         </div>
+      </div>
+    </div>
+  );
+}
+
+/** Gợi ý khi trang chưa có khối nào: dạy cách dùng thay vì để frame trắng. */
+function EmptyHint() {
+  return (
+    <div className="pointer-events-none absolute inset-0 grid place-items-center p-8">
+      <div className="max-w-xs text-center">
+        <MousePointerClickIcon className="mx-auto mb-3 size-5 text-muted-foreground" aria-hidden />
+        <p className="font-medium">Kéo một thành phần vào đây</p>
+        <p className="mt-1 text-xs text-pretty text-muted-foreground">
+          Bắt đầu bằng Khung xếp hoặc Lưới để dàn bố cục, rồi thả Button, Input, Card vào trong.
+        </p>
       </div>
     </div>
   );

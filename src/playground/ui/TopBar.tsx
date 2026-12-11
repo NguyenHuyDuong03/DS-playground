@@ -1,96 +1,205 @@
-import { useGetPuck } from '@puckeditor/core';
-import { DownloadIcon, FileCodeIcon, SaveIcon, UploadIcon } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { createUsePuck, useGetPuck } from '@puckeditor/core';
+import {
+  ChevronDownIcon,
+  FileCodeIcon,
+  FileJsonIcon,
+  Redo2Icon,
+  ShapesIcon,
+  Undo2Icon,
+  UploadIcon,
+} from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Separator } from '@/components/ui/separator';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { cn } from '@/lib/utils';
 import { downloadFile, toFileName } from '@/playground/lib/json-file';
 import { parseLayoutFile, saveLayout, toLayoutFile, type LayoutFile } from '@/playground/lib/storage';
+import type { PlaygroundConfig } from '@/playground/puck.config';
+
+import { IconTip } from './IconTip';
+import { Kbd } from './Kbd';
+import { modKey } from './keys';
+import { ThemeToggle } from './ThemeToggle';
+import { viewportIds, viewports, type ViewportId } from './viewports';
+
+const usePuck = createUsePuck<PlaygroundConfig>();
 
 type TopBarProps = {
   name: string;
   onNameChange: (name: string) => void;
   /** Gọi khi người dùng nhập một file JSON hợp lệ. */
   onImport: (layout: LayoutFile) => void;
+  viewport: ViewportId;
+  onViewportChange: (viewport: ViewportId) => void;
 };
 
-/** Thanh trên cùng: tên bố cục, Lưu, Xuất/Nhập JSON, Xuất HTML. */
-export function TopBar({ name, onNameChange, onImport }: TopBarProps) {
-  // useGetPuck đọc dữ liệu MỚI NHẤT lúc bấm nút, không làm TopBar render lại mỗi lần kéo thả.
+/**
+ * Thanh trên cùng, chia 3 vùng thẳng hàng với 3 cột bên dưới:
+ * trái = tên bố cục + trạng thái lưu, giữa = undo/redo + khung màn hình, phải = theme, xuất, lưu.
+ */
+export function TopBar({ name, onNameChange, onImport, viewport, onViewportChange }: TopBarProps) {
   const getPuck = useGetPuck();
+  const data = usePuck((state) => state.appState.data);
+  const history = usePuck((state) => state.history);
   const fileInput = useRef<HTMLInputElement>(null);
-  const [exporting, setExporting] = useState(false);
 
-  const currentLayout = () => toLayoutFile(name.trim() || 'Bố cục chưa đặt tên', getPuck().appState.data);
+  // Ảnh chụp lần lưu gần nhất; khác với hiện tại nghĩa là "chưa lưu".
+  // Mốc ban đầu là dữ liệu vừa mở (lazy initializer: chỉ chạy ở lần render đầu).
+  const snapshot = JSON.stringify({ name, data });
+  const [saved, setSaved] = useState<{ snapshot: string; at: Date | null }>(() => ({ snapshot, at: null }));
+  const dirty = saved.snapshot !== snapshot;
 
-  const handleSave = () => {
-    const layout = currentLayout();
-    saveLayout(layout);
-    toast.success('Đã lưu bố cục vào trình duyệt.', {
-      description: new Date(layout.savedAt).toLocaleTimeString('vi-VN'),
-    });
-  };
+  const currentLayout = useCallback(
+    () => toLayoutFile(name.trim() || 'Bố cục chưa đặt tên', getPuck().appState.data),
+    [getPuck, name],
+  );
+
+  const handleSave = useCallback(() => {
+    saveLayout(currentLayout());
+    setSaved({ snapshot: JSON.stringify({ name, data: getPuck().appState.data }), at: new Date() });
+  }, [currentLayout, getPuck, name]);
+
+  // ⌘S / Ctrl+S để lưu, như mọi công cụ thiết kế.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 's') {
+        event.preventDefault();
+        handleSave();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [handleSave]);
 
   const handleExportJson = () => {
     const layout = currentLayout();
     downloadFile(`${toFileName(layout.name)}.json`, JSON.stringify(layout, null, 2), 'application/json');
   };
 
+  const handleExportHtml = async () => {
+    const layout = currentLayout();
+    try {
+      // Tải phần xuất HTML (kèm react-dom/server) chỉ khi cần, cho trang mở nhanh hơn.
+      const { buildHtml } = await import('@/playground/lib/export-html');
+      downloadFile(`${toFileName(layout.name)}.html`, await buildHtml(layout.name, layout.data), 'text/html');
+    } catch (error) {
+      toast.error('Không xuất được HTML.', { description: (error as Error).message });
+    }
+  };
+
   const handleImportJson = async (file: File) => {
     try {
-      const layout = parseLayoutFile(await file.text());
-      onImport(layout);
-      toast.success(`Đã nhập “${layout.name}”.`);
+      onImport(parseLayoutFile(await file.text()));
     } catch (error) {
       toast.error('Không nhập được file.', { description: (error as Error).message });
     }
   };
 
-  const handleExportHtml = async () => {
-    setExporting(true);
-    try {
-      const layout = currentLayout();
-      // Tải phần xuất HTML (kèm react-dom/server) chỉ khi bấm nút, cho trang mở nhanh hơn.
-      const { buildHtml } = await import('@/playground/lib/export-html');
-      downloadFile(`${toFileName(layout.name)}.html`, await buildHtml(layout.name, layout.data), 'text/html');
-    } catch (error) {
-      toast.error('Không xuất được HTML.', { description: (error as Error).message });
-    } finally {
-      setExporting(false);
-    }
-  };
-
   return (
-    <header className="flex items-center gap-3 border-b px-4 py-2">
-      <span className="font-semibold whitespace-nowrap">DS Playground</span>
-      <Separator orientation="vertical" className="h-5" />
-      <Input
-        value={name}
-        onChange={(event) => onNameChange(event.target.value)}
-        aria-label="Tên bố cục"
-        placeholder="Tên bố cục"
-        className="max-w-72"
-      />
+    <header className="grid h-12 grid-cols-[15rem_minmax(0,1fr)_20rem] items-center border-b bg-sidebar">
+      {/* Trái: logo + tên bố cục */}
+      <div className="flex min-w-0 items-center gap-2 pr-2 pl-3">
+        <div className="grid size-7 shrink-0 place-items-center rounded-md bg-primary text-primary-foreground">
+          <ShapesIcon className="size-4" aria-hidden />
+        </div>
+        <div className="min-w-0">
+          <input
+            value={name}
+            onChange={(event) => onNameChange(event.target.value)}
+            aria-label="Tên bố cục"
+            placeholder="Bố cục chưa đặt tên"
+            spellCheck={false}
+            className="-mx-1 block h-5 w-full truncate rounded-sm bg-transparent px-1 font-medium outline-none hover:bg-muted focus-visible:bg-background focus-visible:shadow-focus"
+          />
+          <SaveStatus dirty={dirty} savedAt={saved.at} />
+        </div>
+      </div>
 
-      <div className="ml-auto flex items-center gap-2">
-        <Button variant="ghost" onClick={() => fileInput.current?.click()}>
-          <UploadIcon data-icon="inline-start" />
-          Nhập JSON
-        </Button>
-        <Button variant="ghost" onClick={handleExportJson}>
-          <DownloadIcon data-icon="inline-start" />
-          Xuất JSON
-        </Button>
-        <Separator orientation="vertical" className="h-5" />
-        <Button variant="outline" onClick={handleExportHtml} disabled={exporting}>
-          <FileCodeIcon data-icon="inline-start" />
-          {exporting ? 'Đang xuất…' : 'Xuất HTML'}
-        </Button>
+      {/* Giữa: lịch sử + khung màn hình */}
+      <div className="flex items-center justify-center gap-1">
+        <IconTip label="Hoàn tác" shortcut={`${modKey}Z`} size="icon-sm" disabled={!history.hasPast} onClick={history.back}>
+          <Undo2Icon />
+        </IconTip>
+        <IconTip
+          label="Làm lại"
+          shortcut={`${modKey}⇧Z`}
+          size="icon-sm"
+          disabled={!history.hasFuture}
+          onClick={history.forward}
+        >
+          <Redo2Icon />
+        </IconTip>
+        <div className="mx-2 h-4 w-px bg-border" aria-hidden />
+        <ToggleGroup
+          type="single"
+          size="sm"
+          value={viewport}
+          // Radix trả về "" khi bấm lại nút đang chọn: giữ nguyên lựa chọn cũ.
+          onValueChange={(value) => value && onViewportChange(value as ViewportId)}
+          aria-label="Khung màn hình"
+          className="rounded-lg bg-muted p-0.5"
+        >
+          {viewportIds.map((id) => {
+            const { label, width, icon: Icon } = viewports[id];
+            return (
+              <Tooltip key={id}>
+                <TooltipTrigger asChild>
+                  <ToggleGroupItem
+                    value={id}
+                    aria-label={label}
+                    className="px-2 data-[state=on]:bg-background data-[state=on]:text-foreground data-[state=on]:shadow-sm"
+                  >
+                    <Icon />
+                  </ToggleGroupItem>
+                </TooltipTrigger>
+                <TooltipContent sideOffset={6}>
+                  {label} · {width}px
+                </TooltipContent>
+              </Tooltip>
+            );
+          })}
+        </ToggleGroup>
+      </div>
+
+      {/* Phải: theme, xuất/nhập, lưu */}
+      <div className="flex items-center justify-end gap-1.5 pr-3">
+        <ThemeToggle />
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="outline">
+              Xuất
+              <ChevronDownIcon data-icon="inline-end" className="text-muted-foreground" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-52">
+            <DropdownMenuItem onSelect={handleExportHtml}>
+              <FileCodeIcon />
+              Tải file HTML
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={handleExportJson}>
+              <FileJsonIcon />
+              Tải file JSON
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={() => fileInput.current?.click()}>
+              <UploadIcon />
+              Nhập từ file JSON…
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
         <Button onClick={handleSave}>
-          <SaveIcon data-icon="inline-start" />
-          Lưu bố cục
+          Lưu
+          <Kbd className="-mr-1 bg-primary-foreground/15">{modKey}S</Kbd>
         </Button>
       </div>
 
@@ -106,5 +215,23 @@ export function TopBar({ name, onNameChange, onImport }: TopBarProps) {
         }}
       />
     </header>
+  );
+}
+
+/** Dòng trạng thái dưới tên bố cục: chấm + chữ, không chỉ dựa vào màu. */
+function SaveStatus({ dirty, savedAt }: { dirty: boolean; savedAt: Date | null }) {
+  const text = dirty
+    ? 'Chưa lưu thay đổi'
+    : savedAt
+      ? `Đã lưu lúc ${savedAt.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}`
+      : 'Chưa có thay đổi';
+  return (
+    <p className="flex items-center gap-1.5 text-xs text-muted-foreground" aria-live="polite">
+      <span
+        aria-hidden
+        className={cn('size-1.5 rounded-full transition-colors', dirty ? 'bg-warning' : 'bg-success')}
+      />
+      {text}
+    </p>
   );
 }
