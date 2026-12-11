@@ -10,7 +10,7 @@ import { defaultPageProps } from '@/playground/puck.config';
 
 // Tăng số này khi đổi cấu trúc JSON, và thêm bước chuyển đổi trong migrate().
 // v1: khối nằm ở data.content. v2: khối nằm trong slot data.root.props.content (cài đặt trang).
-export const LAYOUT_VERSION = 2;
+export const LAYOUT_VERSION = 3;
 
 const STORAGE_KEY = 'ds-playground:layout';
 
@@ -81,7 +81,54 @@ function migrate(fromVersion: number, data: Data): Data {
       content: [],
     } as Data;
   }
+  if (fromVersion < 3) {
+    // v2 → v3: Grid đổi từ một slot chung "items" sang mỗi cột một slot (col1…col4).
+    next = mapComponents(next, migrateGridV3);
+  }
   return next;
+}
+
+type ComponentNode = { type: string; props: Record<string, unknown> };
+
+const isComponentNode = (value: unknown): value is ComponentNode =>
+  isRecord(value) && typeof value.type === 'string' && isRecord(value.props);
+
+/** Đi qua mọi khối (kể cả khối lồng trong slot) và thay từng khối bằng kết quả của `fn`. */
+function mapComponents(data: Data, fn: (node: ComponentNode) => ComponentNode): Data {
+  const walkProps = (props: Record<string, unknown>) =>
+    Object.fromEntries(
+      Object.entries(props).map(([key, value]) => [
+        key,
+        Array.isArray(value) && value.every(isComponentNode) ? value.map(walkNode) : value,
+      ]),
+    );
+  const walkNode = (node: ComponentNode): ComponentNode => fn({ ...node, props: walkProps(node.props) });
+  const rootProps = (data.root?.props ?? {}) as Record<string, unknown>;
+  return {
+    ...data,
+    root: { ...data.root, props: walkProps(rootProps) },
+    content: (data.content as unknown[]).filter(isComponentNode).map(walkNode),
+  } as Data;
+}
+
+function migrateGridV3(node: ComponentNode): ComponentNode {
+  if (node.type !== 'Grid' || !Array.isArray(node.props.items)) return node;
+  const { items, columns, ...rest } = node.props as { items: ComponentNode[]; columns?: string };
+  if (columns === '1') {
+    // Lưới 1 cột thực chất là cột dọc: đổi thành Khung xếp dọc, giữ nguyên thứ tự.
+    return {
+      type: 'Stack',
+      props: { ...rest, direction: 'column', align: 'stretch', justify: 'start', wrap: false, items },
+    };
+  }
+  const count = Number(columns ?? '2');
+  // Chia lần lượt theo hàng (khối 1 → cột 1, khối 2 → cột 2…), đúng thứ tự Grid cũ hiển thị.
+  const cols: ComponentNode[][] = [[], [], [], []];
+  items.forEach((item, index) => cols[index % count].push(item));
+  return {
+    ...node,
+    props: { ...rest, columns: String(count), col1: cols[0], col2: cols[1], col3: cols[2], col4: cols[3] },
+  };
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

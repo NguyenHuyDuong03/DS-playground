@@ -2,7 +2,8 @@ import type { ComponentConfig } from '@puckeditor/core';
 
 import { Label } from '@/components/ui/label';
 
-import { defaultItemLayout, itemLayoutClass, itemLayoutField, type ItemLayout } from './item-layout';
+import { defaultItemLayout, itemLayoutField, type ItemLayout } from './item-layout';
+import { itemChildClass, ItemRow } from './item-row';
 
 // Label của team không có variant: chỉnh chữ và vị trí.
 export type LabelBlockProps = {
@@ -19,8 +20,8 @@ export const LabelBlock: ComponentConfig<LabelBlockProps> = {
   },
   defaultProps: { text: 'Label', layout: defaultItemLayout },
   render: ({ text, layout, puck }) => (
-    <Label ref={puck.dragRef} className={itemLayoutClass(layout)}>
-      {text}
-    </Label>
+    <ItemRow layout={layout} dragRef={puck.dragRef}>
+      <Label className={itemChildClass}>{text}</Label>
+    </ItemRow>
   ),
 };

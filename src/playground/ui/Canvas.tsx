@@ -3,6 +3,7 @@ import { MousePointerClickIcon } from 'lucide-react';
 
 import type { PlaygroundConfig } from '@/playground/puck.config';
 
+import { useDeselect } from './use-deselect';
 import { viewports, type ViewportId } from './viewports';
 
 const usePuck = createUsePuck<PlaygroundConfig>();
@@ -18,8 +19,16 @@ export function Canvas({ viewport }: { viewport: ViewportId }) {
     return !Array.isArray(content) || content.length === 0;
   });
 
+  const deselect = useDeselect();
+
   return (
-    <div className="ds-canvas-bg h-full overflow-auto">
+    // Bấm vào nền chấm lưới (ngoài frame) cũng bỏ chọn khối, như bấm ra ngoài artboard trong Figma.
+    <div
+      className="ds-canvas-bg h-full overflow-auto"
+      onClick={(event) => {
+        if (!(event.target as Element).closest('[data-canvas-frame]')) deselect();
+      }}
+    >
       <div className="flex min-h-full flex-col px-8 pt-6 pb-10">
         <div className="mx-auto flex w-full flex-1 flex-col" style={{ maxWidth: width }}>
           {/* Nhãn frame như trong Figma: tên khung + bề ngang. */}
@@ -29,7 +38,10 @@ export function Canvas({ viewport }: { viewport: ViewportId }) {
           </div>
 
           {/* grid: phần tử con (khung Preview của Puck) giãn hết chiều cao, iframe 100% mới có chỗ. */}
-          <div className="relative grid flex-1 overflow-hidden rounded-lg bg-background shadow-md ring-1 ring-foreground/8">
+          <div
+            data-canvas-frame
+            className="relative grid flex-1 overflow-hidden rounded-lg bg-background shadow-md ring-1 ring-foreground/8"
+          >
             {/* Canvas chạy trong iframe, nên media query của component phản ứng đúng theo bề ngang frame. */}
             <Puck.Preview />
             {isEmpty && <EmptyHint />}
@@ -48,7 +60,7 @@ function EmptyHint() {
         <MousePointerClickIcon className="mx-auto mb-3 size-5 text-muted-foreground" aria-hidden />
         <p className="font-medium">Kéo một thành phần vào đây</p>
         <p className="mt-1 text-xs text-pretty text-muted-foreground">
-          Bắt đầu bằng Khung xếp hoặc Lưới để dàn bố cục, rồi thả Button, Input, Card vào trong.
+          Bắt đầu bằng Khung xếp hoặc Chia cột để dàn bố cục, rồi thả Button, Input, Card vào trong.
         </p>
       </div>
     </div>

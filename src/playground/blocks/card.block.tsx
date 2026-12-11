@@ -10,10 +10,12 @@ import {
 } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import {
+  contentAligns,
   maxWidths,
   ruleOptions,
   spacingOptions,
   spacingSteps,
+  type ContentAlign,
   type MaxWidth,
   type Spacing,
 } from '@/playground/design/rules';
@@ -37,6 +39,7 @@ export type CardBlockProps = {
   title: string;
   description: string;
   gap: Spacing;
+  align: ContentAlign;
   // Slot: vùng thả component khác vào bên trong Card.
   content: Slot;
   layout: ItemLayout;
@@ -51,6 +54,7 @@ export const CardBlock: ComponentConfig<CardBlockProps> = {
     size: { type: 'select', label: 'Size', options: optionsFrom(sizeLabels) },
     maxWidth: { type: 'select', label: 'Độ rộng tối đa', options: ruleOptions(maxWidths) },
     gap: { type: 'select', label: 'Khoảng cách bên trong', options: spacingOptions },
+    align: { type: 'radio', label: 'Căn nội dung', options: ruleOptions(contentAligns) },
     // One-Card-Deep Rule (DESIGN.md §2): không đặt Card trực tiếp trong Card.
     content: { type: 'slot', label: 'Nội dung', disallow: ['Card'] },
     layout: itemLayoutField,
@@ -61,10 +65,11 @@ export const CardBlock: ComponentConfig<CardBlockProps> = {
     title: 'Tiêu đề Card',
     description: 'Mô tả ngắn cho Card.',
     gap: '12',
+    align: 'start',
     content: [],
     layout: fullWidth,
   },
-  render: ({ size, maxWidth = 'none', title, description, gap = '12', content: Content, layout, puck }) => (
+  render: ({ size, maxWidth = 'none', title, description, gap = '12', align = 'start', content: Content, layout, puck }) => (
     <Card
       ref={puck.dragRef}
       size={size}
@@ -77,9 +82,16 @@ export const CardBlock: ComponentConfig<CardBlockProps> = {
         </CardHeader>
       )}
       <CardContent>
-        {/* Puck không bọc div quanh khối (inline), nên self-* và gap ở đây
-            hiển thị giống nhau trên canvas và trong file HTML xuất ra. */}
-        <Content className={cn('flex flex-col items-start', spacingSteps[gap].gap, puck.isEditing && 'min-h-12')} />
+        {/* items-stretch: mỗi khối con là một hàng rộng hết Card, rê chuột chỗ nào trên hàng
+            cũng thả được; "Căn nội dung" đặt vị trí trái/giữa/phải bên trong hàng. */}
+        <Content
+          className={cn(
+            'flex flex-col items-stretch',
+            spacingSteps[gap].gap,
+            contentAligns[align].className,
+            puck.isEditing && 'min-h-12',
+          )}
+        />
       </CardContent>
     </Card>
   ),

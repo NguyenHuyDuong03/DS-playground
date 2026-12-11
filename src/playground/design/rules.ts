@@ -42,17 +42,28 @@ export const justifyContent = {
 } as const;
 export type JustifyContent = keyof typeof justifyContent;
 
-// Vị trí của CHÍNH phần tử trong khung chứa nó (align-self). "auto" = theo khung chứa.
-// Trang và Card xếp con theo items-start: khối mặc định rộng vừa nội dung, chọn
-// "Độ rộng: Toàn bộ" hoặc "Kéo giãn" thì mới rộng hết khung.
+// Vị trí của CHÍNH phần tử trong khung chứa nó. "auto" = theo "Căn nội dung" của khung.
+//  - className: dùng cho khối chứa (Stack, Grid, Card) → align-self.
+//  - row: dùng cho khối lá (Button, Input…). Khối lá luôn nằm trong một "hàng" rộng hết
+//    khung (để kéo thả dễ trúng); vị trí trái/giữa/phải được căn BÊN TRONG hàng đó qua
+//    biến CSS --ds-justify. Khung cha đặt biến này, khối con đặt lại thì ghi đè.
 export const alignSelf = {
-  auto: { label: 'Theo khung', className: '' },
-  start: { label: 'Đầu', className: 'self-start' },
-  center: { label: 'Giữa', className: 'self-center' },
-  end: { label: 'Cuối', className: 'self-end' },
-  stretch: { label: 'Kéo giãn', className: 'self-stretch' },
+  auto: { label: 'Theo khung', className: '', row: '' },
+  start: { label: 'Trái', className: 'self-start', row: '[--ds-justify:flex-start] [--ds-fill:0_1_auto]' },
+  center: { label: 'Giữa', className: 'self-center', row: '[--ds-justify:center] [--ds-fill:0_1_auto]' },
+  end: { label: 'Phải', className: 'self-end', row: '[--ds-justify:flex-end] [--ds-fill:0_1_auto]' },
+  stretch: { label: 'Kéo giãn', className: 'self-stretch', row: '[--ds-fill:1_1_0%]' },
 } as const;
 export type AlignSelf = keyof typeof alignSelf;
+
+// "Căn nội dung" của khung dọc (Trang, Card, Khung xếp dọc): đặt biến cho mọi khối con.
+export const contentAligns = {
+  start: { label: 'Trái', className: '[--ds-justify:flex-start] [--ds-fill:0_1_auto]' },
+  center: { label: 'Giữa', className: '[--ds-justify:center] [--ds-fill:0_1_auto]' },
+  end: { label: 'Phải', className: '[--ds-justify:flex-end] [--ds-fill:0_1_auto]' },
+  stretch: { label: 'Kéo giãn', className: '[--ds-justify:flex-start] [--ds-fill:1_1_0%]' },
+} as const;
+export type ContentAlign = keyof typeof contentAligns;
 
 export const widthModes = {
   auto: { label: 'Vừa nội dung', className: '' },

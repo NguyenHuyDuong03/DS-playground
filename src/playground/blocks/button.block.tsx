@@ -15,7 +15,8 @@ import { Button, type buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { booleanOptions, optionsFrom } from '@/playground/lib/options';
 
-import { defaultItemLayout, itemLayoutClass, itemLayoutField, type ItemLayout } from './item-layout';
+import { defaultItemLayout, itemLayoutField, type ItemLayout } from './item-layout';
+import { itemChildClass, ItemRow } from './item-row';
 
 // Kiểu variant/size lấy thẳng từ cva của Button (components/ui/button.tsx).
 type ButtonVariant = NonNullable<VariantProps<typeof buttonVariants>['variant']>;
@@ -105,26 +106,27 @@ export const ButtonBlock: ComponentConfig<ButtonBlockProps> = {
     // data-icon là quy ước của Button team: nó tự bớt padding ở phía có icon.
     const iconNode = Icon && <Icon data-icon={iconOnly ? undefined : `inline-${iconPosition}`} />;
     return (
-      <Button
-        ref={puck.dragRef}
-        variant={variant}
-        size={size}
-        disabled={disabled}
-        aria-label={iconOnly ? String(label) : undefined}
-        className={cn(
-          itemLayoutClass(layout),
-          // Nút disabled chặn chuột; khi đang chỉnh sửa vẫn cần bấm chọn được.
-          puck.isEditing && 'disabled:pointer-events-auto',
-        )}
-      >
-        {iconOnly ? (iconNode ?? <PlusIcon />) : (
-          <>
-            {iconPosition === 'start' && iconNode}
-            {label}
-            {iconPosition === 'end' && iconNode}
-          </>
-        )}
-      </Button>
+      <ItemRow layout={layout} dragRef={puck.dragRef}>
+        <Button
+          variant={variant}
+          size={size}
+          disabled={disabled}
+          aria-label={iconOnly ? String(label) : undefined}
+          className={cn(
+            itemChildClass,
+            // Nút disabled chặn chuột; khi đang chỉnh sửa vẫn cần bấm chọn được.
+            puck.isEditing && 'disabled:pointer-events-auto',
+          )}
+        >
+          {iconOnly ? (iconNode ?? <PlusIcon />) : (
+            <>
+              {iconPosition === 'start' && iconNode}
+              {label}
+              {iconPosition === 'end' && iconNode}
+            </>
+          )}
+        </Button>
+      </ItemRow>
     );
   },
 };

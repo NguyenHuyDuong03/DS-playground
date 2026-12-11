@@ -3,6 +3,7 @@ import type { ComponentConfig, Slot } from '@puckeditor/core';
 import { cn } from '@/lib/utils';
 import {
   alignItems,
+  contentAligns,
   justifyContent,
   ruleOptions,
   spacingOptions,
@@ -64,7 +65,11 @@ export const StackBlock: ComponentConfig<StackBlockProps> = {
           direction === 'row' ? 'flex-row' : 'flex-col',
           wrap && direction === 'row' && 'flex-wrap',
           spacingSteps[gap].gap,
-          alignItems[align].className,
+          // Cột dọc: kéo giãn hàng của từng khối con (dễ thả trúng), căn bên trong hàng.
+          // Hàng ngang: căn theo trục phụ như cũ; đặt lại --ds-fill để khối con không giãn.
+          direction === 'column'
+            ? cn('items-stretch', contentAligns[align].className)
+            : cn(alignItems[align].className, '[--ds-fill:0_1_auto]'),
           justifyContent[justify].className,
           // Khung rỗng vẫn cần chỗ để thả khối vào khi đang chỉnh sửa.
           puck.isEditing && 'min-h-10',

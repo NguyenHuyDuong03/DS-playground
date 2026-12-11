@@ -172,3 +172,41 @@
     transition: none;
   }
 }
+
+/*
+ * Khi đang kéo: khung đã có khối con (Card, Khung xếp…) được nới thêm 24px ở cuối,
+ * để có chỗ rê chuột thả thêm khối vào cuối khung mà không lỡ tay thả ra ngoài.
+ * Chỉ áp dụng lúc kéo, nên không ảnh hưởng bố cục thật và file HTML xuất ra.
+ * (Rule này chạy trong iframe canvas vì Puck chép style của trang editor vào iframe.)
+ */
+[data-puck-entry][data-puck-dragging] [data-puck-dropzone]:not([data-puck-dropzone^='root:']):not(:empty) {
+  padding-bottom: 24px;
+}
+
+/*
+ * Vùng thả còn trống (cột của Chia cột, Card, Khung xếp…): viền gạch đứt + chữ gợi ý.
+ * - Chữ vẽ bằng ::after vì Puck cần vùng thả rỗng thật (:empty) mới coi là "trống".
+ * - Bỏ qua vùng gốc của trang (đã có gợi ý riêng ở Canvas) và vùng đang được rê chuột tới
+ *   (để Puck tô màu nhấn báo "thả vào đây").
+ * - File này chỉ nạp trong editor, nên file HTML xuất ra không có viền hay chữ này.
+ */
+[data-puck-dropzone]:not([data-puck-dropzone^='root:']):not([class*='_DropZone--hoveringOverArea']):empty {
+  border-radius: calc(var(--radius) - 2px);
+  outline: 1px dashed color-mix(in oklch, var(--foreground) 22%, transparent);
+  outline-offset: -1px;
+  background: color-mix(in oklch, var(--muted) 60%, transparent);
+}
+[data-puck-dropzone]:not([data-puck-dropzone^='root:']):empty::after {
+  content: 'Thả component vào đây';
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 8px;
+  font-family: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
+  font-size: 12px;
+  line-height: 16px;
+  text-align: center;
+  color: var(--muted-foreground);
+  pointer-events: none;
+}

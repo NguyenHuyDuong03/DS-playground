@@ -4,7 +4,8 @@ import type { VariantProps } from 'class-variance-authority';
 import { Badge, type badgeVariants } from '@/components/ui/badge';
 import { optionsFrom } from '@/playground/lib/options';
 
-import { defaultItemLayout, itemLayoutClass, itemLayoutField, type ItemLayout } from './item-layout';
+import { defaultItemLayout, itemLayoutField, type ItemLayout } from './item-layout';
+import { itemChildClass, ItemRow } from './item-row';
 
 // Kiểu variant lấy thẳng từ cva của Badge (components/ui/badge.tsx).
 type BadgeVariant = NonNullable<VariantProps<typeof badgeVariants>['variant']>;
@@ -34,8 +35,10 @@ export const BadgeBlock: ComponentConfig<BadgeBlockProps> = {
   },
   defaultProps: { label: 'Badge', variant: 'default', layout: defaultItemLayout },
   render: ({ label, variant, layout, puck }) => (
-    <Badge ref={puck.dragRef} variant={variant} className={itemLayoutClass(layout)}>
-      {label}
-    </Badge>
+    <ItemRow layout={layout} dragRef={puck.dragRef}>
+      <Badge variant={variant} className={itemChildClass}>
+        {label}
+      </Badge>
+    </ItemRow>
   ),
 };

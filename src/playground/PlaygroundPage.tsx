@@ -8,6 +8,7 @@ import { config } from '@/playground/puck.config';
 import '@/playground/styles/editor.css';
 import { Canvas } from '@/playground/ui/Canvas';
 import { ComponentLibrary } from '@/playground/ui/ComponentLibrary';
+import { DeselectOnBlankClick } from '@/playground/ui/deselect';
 import { FieldsPanel } from '@/playground/ui/FieldsPanel';
 import { TopBar } from '@/playground/ui/TopBar';
 import type { ViewportId } from '@/playground/ui/viewports';
@@ -29,7 +30,13 @@ export function PlaygroundPage() {
 
   return (
     <TooltipProvider delayDuration={400}>
-      <Puck key={editorKey} config={config} data={layout.data} iframe={{ enabled: true }}>
+      <Puck
+        key={editorKey}
+        config={config}
+        data={layout.data}
+        iframe={{ enabled: true }}
+        overrides={{ iframe: DeselectOnBlankClick }}
+      >
         {/* Truyền children vào <Puck> = tự dựng giao diện, thay cho layout mặc định của Puck.
             Editor cần tối thiểu ~1100px: màn hình hẹp hơn thì cuộn ngang, không ép vỡ 3 cột. */}
         <div className="h-svh overflow-x-auto bg-background text-foreground">

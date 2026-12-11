@@ -3,7 +3,8 @@ import type { ComponentConfig } from '@puckeditor/core';
 import { Input } from '@/components/ui/input';
 import { booleanOptions, optionsFrom } from '@/playground/lib/options';
 
-import { itemLayoutClass, itemLayoutField, type ItemLayout } from './item-layout';
+import { itemLayoutField, type ItemLayout } from './item-layout';
+import { itemChildClass, ItemRow } from './item-row';
 
 const fullWidth: ItemLayout = { width: 'full', align: 'auto' };
 
@@ -47,16 +48,17 @@ export const InputBlock: ComponentConfig<InputBlockProps> = {
     layout: fullWidth,
   },
   render: ({ type, placeholder, disabled, readOnly, required, layout, puck }) => (
-    <Input
-      ref={puck.dragRef}
-      type={type}
-      placeholder={placeholder}
-      disabled={disabled}
-      readOnly={readOnly}
-      required={required}
-      // Khi đang chỉnh sửa, không cho gõ vào input để cú bấm dùng cho việc chọn khối.
-      tabIndex={puck.isEditing ? -1 : undefined}
-      className={itemLayoutClass(layout, fullWidth)}
-    />
+    <ItemRow layout={layout} fallback={fullWidth} dragRef={puck.dragRef}>
+      <Input
+        type={type}
+        placeholder={placeholder}
+        disabled={disabled}
+        readOnly={readOnly}
+        required={required}
+        // Khi đang chỉnh sửa, không cho gõ vào input để cú bấm dùng cho việc chọn khối.
+        tabIndex={puck.isEditing ? -1 : undefined}
+        className={itemChildClass}
+      />
+    </ItemRow>
   ),
 };

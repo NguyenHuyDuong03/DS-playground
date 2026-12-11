@@ -28,13 +28,15 @@ src/playground/
 ├─ design/rules.ts       Rule bố cục theo DESIGN.md: bước khoảng cách, căn lề, độ rộng
 ├─ blocks/               Mỗi component một file: field chỉnh được + cách render
 │  ├─ item-layout.ts     Nhóm "Bố cục" dùng chung (độ rộng, vị trí trong khung)
+│  ├─ item-row.tsx       Hàng bọc khối lá: rộng hết khung để thả dễ trúng, căn bên trong
 │  ├─ stack.block.tsx    Khung xếp hàng ngang / cột dọc (Auto Layout)
-│  └─ grid.block.tsx     Lưới 1–4 cột, tự co theo màn hình
+│  └─ grid.block.tsx     Chia 2–4 cột, mỗi cột một vùng thả riêng, tự co theo màn hình
 ├─ examples/             Bố cục mẫu để thử nút "Nhập JSON"
 ├─ ui/
 │  ├─ TopBar.tsx         Tên bố cục, Lưu, Xuất/Nhập JSON, Xuất HTML
 │  ├─ ComponentLibrary.tsx  Cột trái: tìm kiếm + nhóm, kéo vào canvas
-│  ├─ Canvas.tsx         Cột giữa: chọn khung Desktop/Tablet/Mobile + vùng kéo thả
+│  ├─ Canvas.tsx         Cột giữa: frame theo khung Desktop/Tablet/Mobile + vùng kéo thả
+│  ├─ deselect.tsx       Bấm ra chỗ trống trong canvas thì bỏ chọn khối
 │  └─ FieldsPanel.tsx    Dock phải: chỉnh khối đang chọn, hoặc cài đặt trang khi chưa chọn
 ├─ lib/
 │  ├─ storage.ts         Lưu/đọc bố cục (localStorage). Đổi sang API ở đây khi có backend
@@ -49,11 +51,18 @@ Không sửa các file đó; Playground chỉ import để dùng.
 
 ## Cách dàn trang (Auto Layout)
 
-- Kéo **Khung xếp (Stack)** hoặc **Lưới (Grid)** vào canvas, rồi thả khối khác vào trong.
+- Kéo **Khung xếp (Stack)** hoặc **Chia cột (Grid)** vào canvas, rồi thả khối khác vào trong.
+  Mỗi cột của Chia cột là một vùng thả riêng; cột trống hiện "Thả component vào đây".
   Các khung lồng nhau thoải mái, giống Auto Layout của Figma.
 - Khoảng cách và căn lề **chỉ chọn được trong rule** ở `design/rules.ts`
   (4 / 8 / 12 / 16 / 24px theo DESIGN.md), nên không thể tạo giá trị lệch rule.
 - Không chọn khối nào thì dock phải hiện **cài đặt trang** (lề, khoảng cách, độ rộng tối đa).
+- **Căn trái / giữa / phải**: Trang, Card và Khung xếp dọc có "Căn nội dung" áp cho mọi
+  khối con. Muốn riêng một khối khác đi, mở nhóm **Bố cục → Vị trí trong khung** của khối đó.
+- Mỗi khối lá (Button, Badge, Label, Input) nằm trên một **hàng rộng hết khung**, nên rê
+  chuột ở bất kỳ đâu trên hàng cũng thả được.
+  Khi đang kéo, khung đã có khối được nới thêm 24px ở cuối để thả vào cuối khung.
+- Bỏ chọn khối: bấm vào chỗ trống trong trang, bấm nền chấm lưới quanh khung, hoặc nhấn `Esc`.
 - Sửa chữ ở dock, hoặc bấm thẳng vào chữ trên canvas (Button, Badge, Label, tiêu đề/mô tả Card).
 - Card không nhận Card trực tiếp bên trong (One-Card-Deep Rule).
 
@@ -77,7 +86,8 @@ import type { ComponentProps } from 'react';
 import { Switch } from '@/components/ui/switch';
 import { booleanOptions, optionsFrom } from '@/playground/lib/options';
 
-import { defaultItemLayout, itemLayoutClass, itemLayoutField, type ItemLayout } from './item-layout';
+import { defaultItemLayout, itemLayoutField, type ItemLayout } from './item-layout';
+import { itemChildClass, ItemRow } from './item-row';
 
 // Lấy kiểu từ chính component, KHÔNG tự gõ tay danh sách giá trị.
 type SwitchSize = NonNullable<ComponentProps<typeof Switch>['size']>;
@@ -89,7 +99,8 @@ export type SwitchBlockProps = { size: SwitchSize; checked: boolean; layout: Ite
 
 export const SwitchBlock: ComponentConfig<SwitchBlockProps> = {
   label: 'Switch',
-  // inline: Puck không bọc thêm div. BẮT BUỘC gắn ref={puck.dragRef} vào phần tử ngoài cùng.
+  // inline: Puck không bọc thêm div. BẮT BUỘC gắn puck.dragRef vào phần tử ngoài cùng
+  // (ở đây là ItemRow).
   inline: true,
   fields: {
     size: { type: 'select', label: 'Size', options: optionsFrom(sizeLabels) },
@@ -98,7 +109,11 @@ export const SwitchBlock: ComponentConfig<SwitchBlockProps> = {
   },
   defaultProps: { size: 'default', checked: false, layout: defaultItemLayout },
   render: ({ size, checked, layout, puck }) => (
-    <Switch ref={puck.dragRef} size={size} checked={checked} className={itemLayoutClass(layout)} />
+    // Khối lá luôn bọc trong ItemRow: hàng rộng hết khung để kéo thả dễ trúng,
+    // còn Switch bên trong được căn trái/giữa/phải theo "Bố cục" và "Căn nội dung".
+    <ItemRow layout={layout} dragRef={puck.dragRef}>
+      <Switch size={size} checked={checked} className={itemChildClass} />
+    </ItemRow>
   ),
 };
 ```
@@ -139,10 +154,11 @@ components: {
 ## Định dạng file JSON
 
 ```json
-{ "version": 2, "name": "Tên bố cục", "savedAt": "2026-12-11T…",
+{ "version": 3, "name": "Tên bố cục", "savedAt": "2026-12-11T…",
   "data": { "root": { "props": { "padding": "12", "gap": "12", "maxWidth": "none", "content": [] } }, "content": [] } }
 ```
 
 `data` là dữ liệu gốc của Puck; các khối nằm trong `root.props.content`.
 Khi đổi cấu trúc, tăng `LAYOUT_VERSION` trong `lib/storage.ts` và thêm một bước
-trong `migrate()`. File v1 cũ được tự nâng lên v2 khi mở hoặc nhập.
+trong `migrate()`. File cũ (v1, v2) được tự nâng lên v3 khi mở hoặc nhập
+(v3: mỗi cột của Chia cột là một slot riêng `col1`…`col4`).
