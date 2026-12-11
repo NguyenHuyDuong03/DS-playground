@@ -1,28 +1,25 @@
-import { Drawer } from '@puckeditor/core';
+import { useDraggable } from '@dnd-kit/core';
 import { ChevronRightIcon, SearchIcon, XIcon } from 'lucide-react';
 import { useState } from 'react';
 
 import { cn } from '@/lib/utils';
-import { config } from '@/playground/puck.config';
+import { addNode, createNode } from '@/playground/model/actions';
+import { editor } from '@/playground/model/store';
+import { findNode, findParent } from '@/playground/model/tree';
+import { categories, getBlock, registry, type ComponentName } from '@/playground/registry';
 
-import { componentIcons, type ComponentName } from './component-meta';
-
-/** Cột trái: thư viện component, có ô tìm kiếm và nhóm thu gọn được (theo config.categories). */
+/** Cột trái: thư viện component, có ô tìm kiếm và nhóm thu gọn được. Kéo ô vào canvas để thêm. */
 export function ComponentLibrary() {
   const [query, setQuery] = useState('');
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const keyword = normalize(query);
 
-  const groups = Object.entries(config.categories ?? {}).map(([id, category]) => {
-    const names = (category.components ?? []) as ComponentName[];
-    return {
-      id,
-      title: category.title ?? id,
-      total: names.length,
-      // Lọc theo tên hiển thị (label) và tên kỹ thuật (key) của component.
-      names: names.filter((name) => normalize(`${labelOf(name)} ${name}`).includes(keyword)),
-    };
-  });
+  const groups = categories.map((category) => ({
+    ...category,
+    total: category.components.length,
+    // Lọc theo tên hiển thị (label) và tên kỹ thuật (key) của component.
+    names: category.components.filter((name) => normalize(`${labelOf(name)} ${name}`).includes(keyword)),
+  }));
   const hasResult = groups.some((group) => group.names.length > 0);
 
   return (
@@ -78,17 +75,11 @@ export function ComponentLibrary() {
 
               {open &&
                 (group.names.length > 0 ? (
-                  // Drawer + Drawer.Item là phần kéo được của Puck. Children render prop
-                  // cho phép tự vẽ ô (tile) mà vẫn giữ nguyên hành vi kéo thả.
-                  <Drawer>
-                    <div className="grid grid-cols-2 gap-1.5 pt-1">
-                      {group.names.map((name) => (
-                        <Drawer.Item key={name} name={name} label={labelOf(name)}>
-                          {() => <Tile name={name} />}
-                        </Drawer.Item>
-                      ))}
-                    </div>
-                  </Drawer>
+                  <div className="grid grid-cols-2 gap-1.5 pt-1">
+                    {group.names.map((name) => (
+                      <Tile key={name} name={name} />
+                    ))}
+                  </div>
                 ) : (
                   <p className="rounded-md border border-dashed px-3 py-3 text-xs text-muted-foreground">
                     Chưa có thành phần. Table sẽ được thêm ở giai đoạn sau.
@@ -108,21 +99,45 @@ export function ComponentLibrary() {
   );
 }
 
-/** Một ô trong thư viện: icon + tên, kéo vào canvas để thêm. */
+/**
+ * Một ô trong thư viện: kéo vào canvas để thêm (dnd-kit), hoặc bấm để thêm vào khung đang chọn.
+ * `id` của draggable là tên component; PlaygroundPage xử lý lúc thả.
+ */
 function Tile({ name }: { name: ComponentName }) {
-  const Icon = componentIcons[name];
+  const Icon = registry[name].icon;
+  const { setNodeRef, listeners, attributes, isDragging } = useDraggable({ id: `library:${name}`, data: { type: name } });
   return (
-    <div
-      title={`Kéo “${labelOf(name)}” vào canvas`}
-      className="group flex h-16 cursor-grab flex-col items-center justify-center gap-1.5 rounded-lg border bg-background text-muted-foreground transition-colors duration-150 select-none hover:border-foreground/20 hover:text-foreground active:cursor-grabbing"
+    <button
+      ref={setNodeRef}
+      type="button"
+      {...listeners}
+      {...attributes}
+      onClick={() => addByClick(name)}
+      title={`Kéo “${labelOf(name)}” vào canvas, hoặc bấm để thêm`}
+      className={cn(
+        'group flex h-16 cursor-grab flex-col items-center justify-center gap-1.5 rounded-lg border bg-background text-muted-foreground transition-colors duration-150 select-none hover:border-foreground/20 hover:text-foreground focus-visible:shadow-focus focus-visible:outline-none active:cursor-grabbing',
+        isDragging && 'opacity-50',
+      )}
     >
       <Icon className="size-4.5" strokeWidth={1.75} aria-hidden />
       <span className="max-w-full truncate px-1 text-xs text-foreground">{shortLabel(name)}</span>
-    </div>
+    </button>
   );
 }
 
-const labelOf = (name: ComponentName) => config.components[name].label ?? name;
+/** Bấm (hoặc Enter) vào ô: thêm vào khung đang chọn, hoặc vào trang. Dùng được bằng bàn phím. */
+function addByClick(name: ComponentName) {
+  const { doc, selection } = editor.getState();
+  const selected = selection.length === 1 ? findNode(doc, selection[0]) : null;
+  // Khung đang chọn thì thả vào đó; khối lá thì thả vào khung cha của nó; cuối cùng là trang.
+  let parent = selected && getBlock(selected.type)?.container ? selected : selected && findParent(doc, selected.id);
+  if (!parent || getBlock(parent.type)?.container?.disallow?.includes(name)) parent = doc;
+  // Trong khung Tự do: xếp lệch dần để các khối mới không chồng khít lên nhau.
+  const offset = 24 + (parent.children.length % 8) * 16;
+  addNode(parent.id, createNode(name, parent.layout, offset, offset));
+}
+
+const labelOf = (name: ComponentName) => registry[name].label;
 // Ô nhỏ chỉ hiện tên ngắn: "Khung xếp (Stack)" → "Khung xếp".
 const shortLabel = (name: ComponentName) => labelOf(name).replace(/\s*\(.*\)$/, '');
 

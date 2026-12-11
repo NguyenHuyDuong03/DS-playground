@@ -1,5 +1,5 @@
 /**
- * Biến một bảng { giá trị: nhãn } thành danh sách option cho field select/radio của Puck.
+ * Biến một bảng { giá trị: nhãn } thành danh sách option cho field select/radio của panel thuộc tính.
  *
  * Dùng kèm `satisfies Record<KiểuVariant, string>` ở chỗ khai báo: TypeScript sẽ báo lỗi
  * nếu bảng THIẾU hoặc THỪA một variant so với `cva` trong components/ui.

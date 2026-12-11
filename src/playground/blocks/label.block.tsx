@@ -1,27 +1,22 @@
-import type { ComponentConfig } from '@puckeditor/core';
+import { TypeIcon } from 'lucide-react';
 
 import { Label } from '@/components/ui/label';
+import type { BlockDef } from '@/playground/model/types';
 
-import { defaultItemLayout, itemLayoutField, type ItemLayout } from './item-layout';
-import { itemChildClass, ItemRow } from './item-row';
+import { fillClass } from './fill';
 
-// Label của team không có variant: chỉnh chữ và vị trí.
+// Label của team không có variant: chỉ chỉnh chữ.
 export type LabelBlockProps = {
   text: string;
-  layout: ItemLayout;
 };
 
-export const LabelBlock: ComponentConfig<LabelBlockProps> = {
+export const LabelBlock: BlockDef<LabelBlockProps> = {
   label: 'Label',
-  inline: true,
+  icon: TypeIcon,
   fields: {
-    text: { type: 'text', label: 'Nội dung', contentEditable: true },
-    layout: itemLayoutField,
+    text: { type: 'text', label: 'Nội dung', inline: true },
   },
-  defaultProps: { text: 'Label', layout: defaultItemLayout },
-  render: ({ text, layout, puck }) => (
-    <ItemRow layout={layout} dragRef={puck.dragRef}>
-      <Label className={itemChildClass}>{text}</Label>
-    </ItemRow>
-  ),
+  defaultProps: { text: 'Label' },
+  size: { free: { w: 'hug', h: 'hug' }, auto: { w: 'hug', h: 'hug' } },
+  render: (_props, ctx) => <Label className={fillClass(ctx)}>{ctx.text('text')}</Label>,
 };

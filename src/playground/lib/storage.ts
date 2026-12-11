@@ -1,6 +1,8 @@
-import type { Data } from '@puckeditor/core';
+import { newId } from '@/playground/model/tree';
+import type { PNode } from '@/playground/model/types';
+import { getBlock } from '@/playground/registry';
 
-import { defaultPageProps } from '@/playground/puck.config';
+import { puckToTree } from './migrate-puck';
 
 /**
  * Toàn bộ việc lưu/đọc bố cục nằm ở file này.
@@ -8,35 +10,50 @@ import { defaultPageProps } from '@/playground/puck.config';
  * saveLayout/loadLayout sang gọi API: các component giao diện không phải sửa.
  */
 
-// Tăng số này khi đổi cấu trúc JSON, và thêm bước chuyển đổi trong migrate().
-// v1: khối nằm ở data.content. v2: khối nằm trong slot data.root.props.content (cài đặt trang).
-export const LAYOUT_VERSION = 3;
+// v1–v3: dữ liệu của Puck (`data`). v4: cây node tự dựng (`root`), xem model/types.ts.
+export const LAYOUT_VERSION = 4;
 
 const STORAGE_KEY = 'ds-playground:layout';
 
 export type LayoutFile = {
   version: typeof LAYOUT_VERSION;
   name: string;
-  data: Data;
+  root: PNode;
   savedAt: string;
 };
+
+/** Kết quả đọc file: bố cục + các cảnh báo khi chuyển dữ liệu cũ (nếu có). */
+export type ParsedLayout = { layout: LayoutFile; warnings: string[] };
+
+export const emptyPage = (): PNode => ({
+  id: newId(),
+  type: 'Page',
+  props: { maxWidth: 'none' },
+  layout: 'free',
+  x: 0,
+  y: 0,
+  w: 'fill',
+  h: 800,
+  auto: { ...getBlock('Page')!.container!.auto },
+  children: [],
+});
 
 export const emptyLayout = (): LayoutFile => ({
   version: LAYOUT_VERSION,
   name: 'Bố cục chưa đặt tên',
-  data: { root: { props: { ...defaultPageProps, content: [] } }, content: [] } as Data,
+  root: emptyPage(),
   savedAt: new Date().toISOString(),
 });
 
-export function toLayoutFile(name: string, data: Data): LayoutFile {
-  return { version: LAYOUT_VERSION, name, data, savedAt: new Date().toISOString() };
+export function toLayoutFile(name: string, root: PNode): LayoutFile {
+  return { version: LAYOUT_VERSION, name, root, savedAt: new Date().toISOString() };
 }
 
 export function saveLayout(layout: LayoutFile): void {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(layout));
 }
 
-export function loadLayout(): LayoutFile | null {
+export function loadLayout(): ParsedLayout | null {
   const raw = localStorage.getItem(STORAGE_KEY);
   if (!raw) return null;
   try {
@@ -48,86 +65,58 @@ export function loadLayout(): LayoutFile | null {
 }
 
 /** Đọc và kiểm tra một chuỗi JSON bố cục (từ localStorage hoặc file người dùng nhập). */
-export function parseLayoutFile(text: string): LayoutFile {
+export function parseLayoutFile(text: string): ParsedLayout {
   let value: unknown;
   try {
     value = JSON.parse(text);
   } catch {
     throw new Error('File không phải JSON hợp lệ.');
   }
-  if (!isRecord(value) || !isRecord(value.data) || !Array.isArray(value.data.content)) {
-    throw new Error('File không đúng định dạng bố cục của DS Playground.');
-  }
+  if (!isRecord(value)) throw new Error('File không đúng định dạng bố cục của DS Playground.');
   if (typeof value.version !== 'number' || value.version < 1 || value.version > LAYOUT_VERSION) {
     throw new Error(`Phiên bản bố cục ${String(value.version)} chưa được hỗ trợ.`);
   }
-  return {
-    version: LAYOUT_VERSION,
-    name: typeof value.name === 'string' ? value.name : emptyLayout().name,
-    data: migrate(value.version, value.data as Data),
-    savedAt: typeof value.savedAt === 'string' ? value.savedAt : new Date().toISOString(),
-  };
+  const name = typeof value.name === 'string' ? value.name : emptyLayout().name;
+  const savedAt = typeof value.savedAt === 'string' ? value.savedAt : new Date().toISOString();
+
+  // File cũ của Puck (v1–v3): chuyển sang cây node.
+  if (value.version < 4) {
+    if (!isRecord(value.data)) throw new Error('File không đúng định dạng bố cục của DS Playground.');
+    const { root, warnings } = puckToTree(value.version, value.data);
+    return { layout: { version: LAYOUT_VERSION, name, root, savedAt }, warnings };
+  }
+
+  const warnings: string[] = [];
+  const root = readNode(value.root, warnings);
+  if (!root || root.type !== 'Page') throw new Error('File không có trang gốc (Page).');
+  return { layout: { version: LAYOUT_VERSION, name, root, savedAt }, warnings };
 }
 
-/** Nâng dữ liệu bố cục cũ lên phiên bản hiện tại, từng bước một. */
-function migrate(fromVersion: number, data: Data): Data {
-  let next = data;
-  if (fromVersion < 2) {
-    // v1 → v2: chuyển các khối ở gốc vào slot "content" của trang, thêm cài đặt trang mặc định.
-    const rootProps = (next.root?.props ?? {}) as Record<string, unknown>;
-    next = {
-      ...next,
-      root: { ...next.root, props: { ...defaultPageProps, ...rootProps, content: next.content } },
-      content: [],
-    } as Data;
+/** Kiểm tra từng node; node sai cấu trúc hoặc type không có trong registry thì bỏ và ghi cảnh báo. */
+function readNode(value: unknown, warnings: string[]): PNode | null {
+  if (!isRecord(value) || typeof value.type !== 'string') {
+    warnings.push('Bỏ qua một node sai cấu trúc.');
+    return null;
   }
-  if (fromVersion < 3) {
-    // v2 → v3: Grid đổi từ một slot chung "items" sang mỗi cột một slot (col1…col4).
-    next = mapComponents(next, migrateGridV3);
+  const block = getBlock(value.type);
+  if (!block) {
+    warnings.push(`Bỏ qua component không còn hỗ trợ: ${value.type}.`);
+    return null;
   }
-  return next;
-}
-
-type ComponentNode = { type: string; props: Record<string, unknown> };
-
-const isComponentNode = (value: unknown): value is ComponentNode =>
-  isRecord(value) && typeof value.type === 'string' && isRecord(value.props);
-
-/** Đi qua mọi khối (kể cả khối lồng trong slot) và thay từng khối bằng kết quả của `fn`. */
-function mapComponents(data: Data, fn: (node: ComponentNode) => ComponentNode): Data {
-  const walkProps = (props: Record<string, unknown>) =>
-    Object.fromEntries(
-      Object.entries(props).map(([key, value]) => [
-        key,
-        Array.isArray(value) && value.every(isComponentNode) ? value.map(walkNode) : value,
-      ]),
-    );
-  const walkNode = (node: ComponentNode): ComponentNode => fn({ ...node, props: walkProps(node.props) });
-  const rootProps = (data.root?.props ?? {}) as Record<string, unknown>;
+  const size = (v: unknown) => (typeof v === 'number' || v === 'hug' || v === 'fill' ? v : 'hug');
   return {
-    ...data,
-    root: { ...data.root, props: walkProps(rootProps) },
-    content: (data.content as unknown[]).filter(isComponentNode).map(walkNode),
-  } as Data;
-}
-
-function migrateGridV3(node: ComponentNode): ComponentNode {
-  if (node.type !== 'Grid' || !Array.isArray(node.props.items)) return node;
-  const { items, columns, ...rest } = node.props as { items: ComponentNode[]; columns?: string };
-  if (columns === '1') {
-    // Lưới 1 cột thực chất là cột dọc: đổi thành Khung xếp dọc, giữ nguyên thứ tự.
-    return {
-      type: 'Stack',
-      props: { ...rest, direction: 'column', align: 'stretch', justify: 'start', wrap: false, items },
-    };
-  }
-  const count = Number(columns ?? '2');
-  // Chia lần lượt theo hàng (khối 1 → cột 1, khối 2 → cột 2…), đúng thứ tự Grid cũ hiển thị.
-  const cols: ComponentNode[][] = [[], [], [], []];
-  items.forEach((item, index) => cols[index % count].push(item));
-  return {
-    ...node,
-    props: { ...rest, columns: String(count), col1: cols[0], col2: cols[1], col3: cols[2], col4: cols[3] },
+    id: typeof value.id === 'string' ? value.id : newId(),
+    type: value.type,
+    props: isRecord(value.props) ? value.props : {},
+    layout: value.layout === 'auto' ? 'auto' : 'free',
+    x: Number(value.x) || 0,
+    y: Number(value.y) || 0,
+    w: size(value.w),
+    h: size(value.h),
+    auto: block.container ? { ...block.container.auto, ...(isRecord(value.auto) ? value.auto : {}) } : undefined,
+    children: Array.isArray(value.children)
+      ? value.children.map((child) => readNode(child, warnings)).filter((n) => n !== null)
+      : [],
   };
 }
 

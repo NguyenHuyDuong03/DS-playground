@@ -1,10 +1,10 @@
-import type { ComponentConfig } from '@puckeditor/core';
 import type { VariantProps } from 'class-variance-authority';
 import {
   ArrowRightIcon,
   CheckIcon,
   DownloadIcon,
   PlusIcon,
+  RectangleHorizontalIcon,
   SearchIcon,
   SettingsIcon,
   Trash2Icon,
@@ -12,11 +12,10 @@ import {
 } from 'lucide-react';
 
 import { Button, type buttonVariants } from '@/components/ui/button';
-import { cn } from '@/lib/utils';
 import { booleanOptions, optionsFrom } from '@/playground/lib/options';
+import type { BlockDef } from '@/playground/model/types';
 
-import { defaultItemLayout, itemLayoutField, type ItemLayout } from './item-layout';
-import { itemChildClass, ItemRow } from './item-row';
+import { fillClass } from './fill';
 
 // Kiểu variant/size lấy thẳng từ cva của Button (components/ui/button.tsx).
 type ButtonVariant = NonNullable<VariantProps<typeof buttonVariants>['variant']>;
@@ -64,15 +63,14 @@ export type ButtonBlockProps = {
   icon: IconName;
   iconPosition: 'start' | 'end';
   disabled: boolean;
-  layout: ItemLayout;
 };
 
-export const ButtonBlock: ComponentConfig<ButtonBlockProps> = {
+export const ButtonBlock: BlockDef<ButtonBlockProps> = {
   label: 'Button',
-  inline: true,
+  icon: RectangleHorizontalIcon,
   fields: {
-    // contentEditable: sửa chữ được cả trên canvas lẫn ở dock.
-    label: { type: 'text', label: 'Nội dung', contentEditable: true },
+    // inline: double-click vào chữ trên canvas để sửa trực tiếp.
+    label: { type: 'text', label: 'Nội dung', inline: true },
     variant: { type: 'select', label: 'Variant', options: optionsFrom(variantLabels) },
     size: { type: 'select', label: 'Size', options: optionsFrom(sizeLabels) },
     icon: {
@@ -89,7 +87,6 @@ export const ButtonBlock: ComponentConfig<ButtonBlockProps> = {
       ],
     },
     disabled: { type: 'radio', label: 'Vô hiệu (disabled)', options: booleanOptions },
-    layout: itemLayoutField,
   },
   defaultProps: {
     label: 'Button',
@@ -98,35 +95,29 @@ export const ButtonBlock: ComponentConfig<ButtonBlockProps> = {
     icon: 'none',
     iconPosition: 'start',
     disabled: false,
-    layout: defaultItemLayout,
   },
-  render: ({ label, variant, size, icon = 'none', iconPosition = 'start', disabled, layout, puck }) => {
+  size: { free: { w: 'hug', h: 'hug' }, auto: { w: 'hug', h: 'hug' } },
+  render: ({ label, variant, size, icon = 'none', iconPosition = 'start', disabled }, ctx) => {
     const Icon = icons[icon].icon;
     const iconOnly = size.startsWith('icon');
     // data-icon là quy ước của Button team: nó tự bớt padding ở phía có icon.
     const iconNode = Icon && <Icon data-icon={iconOnly ? undefined : `inline-${iconPosition}`} />;
     return (
-      <ItemRow layout={layout} dragRef={puck.dragRef}>
-        <Button
-          variant={variant}
-          size={size}
-          disabled={disabled}
-          aria-label={iconOnly ? String(label) : undefined}
-          className={cn(
-            itemChildClass,
-            // Nút disabled chặn chuột; khi đang chỉnh sửa vẫn cần bấm chọn được.
-            puck.isEditing && 'disabled:pointer-events-auto',
-          )}
-        >
-          {iconOnly ? (iconNode ?? <PlusIcon />) : (
-            <>
-              {iconPosition === 'start' && iconNode}
-              {label}
-              {iconPosition === 'end' && iconNode}
-            </>
-          )}
-        </Button>
-      </ItemRow>
+      <Button
+        variant={variant}
+        size={size}
+        disabled={disabled}
+        aria-label={iconOnly ? String(label) : undefined}
+        className={fillClass(ctx)}
+      >
+        {iconOnly ? (iconNode ?? <PlusIcon />) : (
+          <>
+            {iconPosition === 'start' && iconNode}
+            {ctx.text('label')}
+            {iconPosition === 'end' && iconNode}
+          </>
+        )}
+      </Button>
     );
   },
 };

@@ -1,13 +1,16 @@
-import { Render, type Data } from '@puckeditor/core';
 import { renderToStaticMarkup } from 'react-dom/server';
 
-import { config } from '@/playground/puck.config';
+import type { PNode } from '@/playground/model/types';
+import { StaticPage } from '@/playground/render/StaticTree';
 import exportCss from '@/playground/styles/export.css?inline';
 
-/** Dựng file HTML hoàn chỉnh (có sẵn CSS) từ dữ liệu bố cục. */
-export async function buildHtml(name: string, data: Data): Promise<string> {
-  // <Render> là bản "chỉ hiển thị" của Puck: không có khung editor, không kéo thả.
-  const body = renderToStaticMarkup(<Render config={config} data={data} />);
+/**
+ * Dựng file HTML hoàn chỉnh (có sẵn CSS) từ cây node.
+ * - Khung "Tự do": con là position absolute, khung có độ rộng cố định (`width` = khung màn hình đang chọn).
+ * - Khung "Tự động": con xếp bằng flex/grid, co giãn theo màn hình.
+ */
+export async function buildHtml(name: string, root: PNode, width: number): Promise<string> {
+  const body = renderToStaticMarkup(<StaticPage page={root} width={width} />);
   const css = await inlineCssUrls(exportCss);
 
   return `<!doctype html>

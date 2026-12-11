@@ -1,55 +1,8 @@
 /*
- * Giao diện khung editor (chrome) của DS Playground.
- *
- * Puck tự vẽ form ở dock, ô kéo thả và thanh thao tác bằng biến --puck-*.
- * Ở đây trỏ các biến đó sang token của team (--foreground, --border, --primary…),
- * nên form của Puck ăn khớp với phần còn lại và tự đổi theo theme sáng/tối.
+ * Giao diện riêng của khung editor (không nằm trong file HTML xuất ra).
  */
-:root {
-  --puck-font-family: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
 
-  --puck-color-text: var(--foreground);
-  --puck-color-text-secondary: var(--muted-foreground);
-  --puck-color-text-subtle: var(--muted-foreground);
-  --puck-color-text-muted: var(--muted-foreground);
-  --puck-color-text-inverse: var(--background);
-
-  --puck-color-surface: var(--background);
-  --puck-color-surface-subtle: var(--muted);
-  --puck-color-surface-muted: var(--muted);
-  --puck-color-surface-inverse: var(--foreground);
-
-  --puck-color-border: var(--border);
-  --puck-color-border-muted: var(--border);
-  --puck-color-border-hover: color-mix(in oklch, var(--foreground) 25%, var(--border));
-
-  --puck-color-interactive: var(--primary);
-  --puck-color-interactive-hover: color-mix(in oklch, var(--primary) 85%, var(--foreground));
-  --puck-color-interactive-soft: color-mix(in oklch, var(--primary) 12%, var(--background));
-  --puck-color-interactive-soft-hover: color-mix(in oklch, var(--primary) 18%, var(--background));
-  --puck-color-interactive-subtle: color-mix(in oklch, var(--primary) 8%, var(--background));
-  --puck-color-selection-border: var(--primary);
-  --puck-color-focus-ring: var(--ring);
-
-  --puck-radius-m: calc(var(--radius) - 2px);
-  --puck-radius-l: var(--radius);
-  --puck-duration-fast: 120ms;
-  --puck-duration-medium: 180ms;
-  --puck-ease-entrance: cubic-bezier(0.22, 1, 0.36, 1); /* ease-out-quint */
-
-  /* Form của dock: chữ 13px, nhãn 12px, khoảng cách gọn như inspector của Figma. */
-  --puck-field-font-size: 0.8125rem;
-  --puck-field-label-font-size: 0.75rem;
-  --puck-field-label-space-y: 6px;
-  --puck-field-space-y: 10px;
-  --puck-field-space-surface-y: 12px;
-  --puck-field-radius: calc(var(--radius) - 2px);
-  --puck-field-color-bg: var(--background);
-  --puck-field-color-border: var(--input);
-  --puck-field-color-border-focus: var(--ring);
-}
-
-/* Nền canvas: chấm lưới nhỏ, mờ, giúp frame nổi lên mà không cần màu. */
+/* Nền canvas: chấm lưới nhỏ, mờ, giúp khung trang nổi lên mà không cần màu. */
 .ds-canvas-bg {
   background-color: var(--muted);
   background-image: radial-gradient(
@@ -59,154 +12,77 @@
   background-size: 16px 16px;
 }
 
-/* Inspector: chữ trong form dùng font của team, nhãn field ở mức chữ phụ. */
-.ds-inspector {
-  font-family: var(--puck-font-family);
+/* Không cho bôi đen chữ khi kéo trên canvas (trừ lúc đang sửa chữ). */
+.ds-stage {
+  user-select: none;
+}
+.ds-stage [contenteditable] {
+  user-select: text;
 }
 
 /*
- * Form của Puck trong dock, chỉnh theo "ngôn ngữ control" của team:
- * control cao --control-height (28px), chữ 13px, radio thành segmented control.
- *
- * Lưu ý: Puck không có biến cho các chi tiết này, nên phải bám vào tên class nội bộ
- * (dạng `_Input-input_<hash>`). Selector [class*="_Input-input_"] bỏ qua phần hash,
- * nhưng khi nâng cấp Puck cần mở dock kiểm tra lại.
+ * Khối lá (Button, Input…): tắt chuột của component bên trong để cú bấm luôn rơi vào khung node.
+ * Nhờ vậy chọn/kéo được cả Button đang disabled, và Input không nhận focus khi đang thiết kế.
  */
-.ds-inspector [class*='_PuckFields-field_'] {
-  padding: 10px 12px;
+.ds-stage [data-leaf] > * {
+  pointer-events: none;
 }
-/* Bỏ đường kẻ giữa từng field: nhịp khoảng cách đủ để tách, ít nhiễu hơn.
-   (Lặp .ds-inspector để thắng selector "field + field" của Puck, vốn được nạp sau.) */
-.ds-inspector.ds-inspector [class*='_PuckFields-field_'] {
-  border-top: 0;
-}
-/* Chỉ giữ một đường kẻ trước nhóm thu gọn (vd "Bố cục") để tách phần nội dung và phần bố cục. */
-.ds-inspector.ds-inspector [class*='_PuckFields-field_']:has([class*='_FieldGroup']) {
-  margin-top: 6px;
-  padding-top: 4px;
-  border-top: 1px solid var(--border);
-}
-.ds-inspector [class*='_PuckFields-field_']:first-child {
-  padding-top: 12px;
-}
-.ds-inspector [class*='_Input-label_'] {
-  padding-bottom: 6px;
-  font-weight: 500;
-  color: var(--foreground);
-}
-.ds-inspector [class*='_Input-labelIcon_'] {
-  color: var(--muted-foreground);
+.ds-stage [data-leaf] [contenteditable] {
+  pointer-events: auto;
 }
 
-/* Ô nhập và select: cao bằng control của team. */
-.ds-inspector [class*='_Input-input_'] {
-  height: var(--control-height);
-  padding: 0 8px;
-  font-size: 0.8125rem;
-  background-color: var(--background);
-  border-color: var(--input);
-  border-radius: calc(var(--radius) - 2px);
-}
-.ds-inspector textarea[class*='_Input-input_'] {
-  height: auto;
-  min-height: 4.5rem;
-  padding: 6px 8px;
-  line-height: 1.25rem;
-}
-.ds-inspector [class*='_Input-input_']:hover {
-  border-color: color-mix(in oklch, var(--foreground) 25%, var(--input));
-}
-.ds-inspector [class*='_Input-input_']:focus-visible {
-  outline: none;
-  border-color: var(--ring);
-  box-shadow: var(--shadow-focus);
+/* Rê chuột lên một khối: viền mảnh như Figma. Chỉ khối sâu nhất đang được rê mới có viền. */
+.ds-stage [data-node-id]:hover:not(:has([data-node-id]:hover)) {
+  outline: 1px solid color-mix(in oklch, var(--primary) 60%, transparent);
+  outline-offset: 0;
 }
 
-/* Radio → segmented control: nền muted, mục đang chọn nổi lên bằng nền sáng + bóng nhẹ. */
-.ds-inspector [class*='_Input-radioGroupItems_'] {
-  gap: 2px;
-  padding: 2px;
-  border: 0;
-  border-radius: calc(var(--radius) - 2px);
-  background-color: var(--muted);
-}
-.ds-inspector [class*='_Input-radio_'] {
-  flex: 1;
-  border: 0;
-}
-.ds-inspector [class*='_Input-radioInner_'] {
-  height: calc(var(--control-height) - 4px);
-  display: grid;
-  place-items: center;
-  padding: 0 8px;
-  border-radius: calc(var(--radius) - 3px);
-  font-size: 0.8125rem;
-  font-weight: 435;
-  color: var(--muted-foreground);
-  background-color: transparent;
-  transition:
-    background-color 150ms var(--puck-ease-entrance),
-    color 150ms var(--puck-ease-entrance);
-}
-.ds-inspector [class*='_Input-radioInner_']:hover {
-  color: var(--foreground);
-}
-.ds-inspector [class*='_Input-radioInput_']:checked + [class*='_Input-radioInner_'] {
-  color: var(--foreground);
-  background-color: var(--background);
-  box-shadow: var(--shadow-sm);
-}
-.ds-inspector [class*='_Input-radioInput_']:focus-visible + [class*='_Input-radioInner_'] {
-  box-shadow: var(--shadow-focus);
-}
-
-/* Nhóm thu gọn (vd "Bố cục"): tiêu đề nhỏ, gọn như các field khác. */
-.ds-inspector [class*='_FieldGroup-toggle_'] {
-  padding: 10px 12px;
-  font-size: 0.75rem;
-  font-weight: 500;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ds-inspector [class*='_Input-radioInner_'] {
-    transition: none;
-  }
-}
-
-/*
- * Khi đang kéo: khung đã có khối con (Card, Khung xếp…) được nới thêm 24px ở cuối,
- * để có chỗ rê chuột thả thêm khối vào cuối khung mà không lỡ tay thả ra ngoài.
- * Chỉ áp dụng lúc kéo, nên không ảnh hưởng bố cục thật và file HTML xuất ra.
- * (Rule này chạy trong iframe canvas vì Puck chép style của trang editor vào iframe.)
- */
-[data-puck-entry][data-puck-dragging] [data-puck-dropzone]:not([data-puck-dropzone^='root:']):not(:empty) {
-  padding-bottom: 24px;
-}
-
-/*
- * Vùng thả còn trống (cột của Chia cột, Card, Khung xếp…): viền gạch đứt + chữ gợi ý.
- * - Chữ vẽ bằng ::after vì Puck cần vùng thả rỗng thật (:empty) mới coi là "trống".
- * - Bỏ qua vùng gốc của trang (đã có gợi ý riêng ở Canvas) và vùng đang được rê chuột tới
- *   (để Puck tô màu nhấn báo "thả vào đây").
- * - File này chỉ nạp trong editor, nên file HTML xuất ra không có viền hay chữ này.
- */
-[data-puck-dropzone]:not([data-puck-dropzone^='root:']):not([class*='_DropZone--hoveringOverArea']):empty {
-  border-radius: calc(var(--radius) - 2px);
+/* Khung chứa còn trống: viền gạch đứt + chữ gợi ý. */
+.ds-stage [data-drop-id]:empty {
   outline: 1px dashed color-mix(in oklch, var(--foreground) 22%, transparent);
   outline-offset: -1px;
   background: color-mix(in oklch, var(--muted) 60%, transparent);
+  border-radius: calc(var(--radius) - 2px);
 }
-[data-puck-dropzone]:not([data-puck-dropzone^='root:']):empty::after {
+.ds-stage [data-drop-id]:empty::after {
   content: 'Thả component vào đây';
-  position: absolute;
-  inset: 0;
   display: grid;
   place-items: center;
+  height: 100%;
+  min-height: 40px;
   padding: 8px;
-  font-family: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
   font-size: 12px;
   line-height: 16px;
   text-align: center;
   color: var(--muted-foreground);
   pointer-events: none;
+}
+/* Trang trống đã có gợi ý riêng ở giữa khung. */
+.ds-stage [data-canvas-frame] > * > [data-drop-id]:empty {
+  outline: 0;
+  background: none;
+}
+.ds-stage [data-canvas-frame] > * > [data-drop-id]:empty::after {
+  content: none;
+}
+
+/* Khung đang nhận thả: tô nhẹ + viền màu nhấn. */
+.ds-stage [data-drop-active] {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+  background-color: color-mix(in oklch, var(--primary) 6%, transparent);
+}
+
+/* Moveable (khung chọn, tay nắm, đường gióng): đổi sang màu nhấn của team. */
+.ds-stage .moveable-control-box {
+  --moveable-color: var(--primary);
+}
+.ds-stage .moveable-control-box .moveable-control {
+  width: 8px !important;
+  height: 8px !important;
+  margin-top: -4px !important;
+  margin-left: -4px !important;
+  border: 1px solid var(--primary) !important;
+  border-radius: 2px !important;
+  background: var(--background) !important;
 }

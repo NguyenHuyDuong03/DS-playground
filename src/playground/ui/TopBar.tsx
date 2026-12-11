@@ -1,4 +1,3 @@
-import { createUsePuck, useGetPuck } from '@puckeditor/core';
 import {
   ChevronDownIcon,
   FileCodeIcon,
@@ -23,8 +22,9 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
 import { downloadFile, toFileName } from '@/playground/lib/json-file';
-import { parseLayoutFile, saveLayout, toLayoutFile, type LayoutFile } from '@/playground/lib/storage';
-import type { PlaygroundConfig } from '@/playground/puck.config';
+import { countFreeFrames } from '@/playground/lib/free-frames';
+import { parseLayoutFile, saveLayout, toLayoutFile, type ParsedLayout } from '@/playground/lib/storage';
+import { editor, useEditor } from '@/playground/model/store';
 
 import { IconTip } from './IconTip';
 import { Kbd } from './Kbd';
@@ -32,13 +32,11 @@ import { modKey } from './keys';
 import { ThemeToggle } from './ThemeToggle';
 import { viewportIds, viewports, type ViewportId } from './viewports';
 
-const usePuck = createUsePuck<PlaygroundConfig>();
-
 type TopBarProps = {
   name: string;
   onNameChange: (name: string) => void;
   /** Gọi khi người dùng nhập một file JSON hợp lệ. */
-  onImport: (layout: LayoutFile) => void;
+  onImport: (parsed: ParsedLayout) => void;
   viewport: ViewportId;
   onViewportChange: (viewport: ViewportId) => void;
 };
@@ -48,26 +46,26 @@ type TopBarProps = {
  * trái = tên bố cục + trạng thái lưu, giữa = undo/redo + khung màn hình, phải = theme, xuất, lưu.
  */
 export function TopBar({ name, onNameChange, onImport, viewport, onViewportChange }: TopBarProps) {
-  const getPuck = useGetPuck();
-  const data = usePuck((state) => state.appState.data);
-  const history = usePuck((state) => state.history);
+  const root = useEditor((state) => state.doc);
+  const canUndo = useEditor((state) => state.past.length > 0);
+  const canRedo = useEditor((state) => state.future.length > 0);
   const fileInput = useRef<HTMLInputElement>(null);
 
   // Ảnh chụp lần lưu gần nhất; khác với hiện tại nghĩa là "chưa lưu".
   // Mốc ban đầu là dữ liệu vừa mở (lazy initializer: chỉ chạy ở lần render đầu).
-  const snapshot = JSON.stringify({ name, data });
+  const snapshot = JSON.stringify({ name, root });
   const [saved, setSaved] = useState<{ snapshot: string; at: Date | null }>(() => ({ snapshot, at: null }));
   const dirty = saved.snapshot !== snapshot;
 
   const currentLayout = useCallback(
-    () => toLayoutFile(name.trim() || 'Bố cục chưa đặt tên', getPuck().appState.data),
-    [getPuck, name],
+    () => toLayoutFile(name.trim() || 'Bố cục chưa đặt tên', editor.getState().doc),
+    [name],
   );
 
   const handleSave = useCallback(() => {
     saveLayout(currentLayout());
-    setSaved({ snapshot: JSON.stringify({ name, data: getPuck().appState.data }), at: new Date() });
-  }, [currentLayout, getPuck, name]);
+    setSaved({ snapshot: JSON.stringify({ name, root: editor.getState().doc }), at: new Date() });
+  }, [currentLayout, name]);
 
   // ⌘S / Ctrl+S để lưu, như mọi công cụ thiết kế.
   useEffect(() => {
@@ -91,7 +89,15 @@ export function TopBar({ name, onNameChange, onImport, viewport, onViewportChang
     try {
       // Tải phần xuất HTML (kèm react-dom/server) chỉ khi cần, cho trang mở nhanh hơn.
       const { buildHtml } = await import('@/playground/lib/export-html');
-      downloadFile(`${toFileName(layout.name)}.html`, await buildHtml(layout.name, layout.data), 'text/html');
+      const width = viewports[viewport].width;
+      downloadFile(`${toFileName(layout.name)}.html`, await buildHtml(layout.name, layout.root, width), 'text/html');
+      // Khung Tự do dùng toạ độ px cố định: nhắc người dùng rằng phần đó sẽ không co giãn theo màn hình.
+      const free = countFreeFrames(layout.root);
+      if (free > 0) {
+        toast.warning(`Còn ${free} khung “Tự do”`, {
+          description: `Phần này giữ đúng vị trí ở độ rộng ${width}px, nhưng không co giãn theo màn hình. Đổi sang “Tự động” nếu cần responsive.`,
+        });
+      }
     } catch (error) {
       toast.error('Không xuất được HTML.', { description: (error as Error).message });
     }
@@ -127,15 +133,15 @@ export function TopBar({ name, onNameChange, onImport, viewport, onViewportChang
 
       {/* Giữa: lịch sử + khung màn hình */}
       <div className="flex items-center justify-center gap-1">
-        <IconTip label="Hoàn tác" shortcut={`${modKey}Z`} size="icon-sm" disabled={!history.hasPast} onClick={history.back}>
+        <IconTip label="Hoàn tác" shortcut={`${modKey}Z`} size="icon-sm" disabled={!canUndo} onClick={editor.undo}>
           <Undo2Icon />
         </IconTip>
         <IconTip
           label="Làm lại"
           shortcut={`${modKey}⇧Z`}
           size="icon-sm"
-          disabled={!history.hasFuture}
-          onClick={history.forward}
+          disabled={!canRedo}
+          onClick={editor.redo}
         >
           <Redo2Icon />
         </IconTip>

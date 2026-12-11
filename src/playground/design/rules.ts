@@ -82,7 +82,7 @@ export const maxWidths = {
 } as const;
 export type MaxWidth = keyof typeof maxWidths;
 
-/** Biến một bảng rule { key: { label } } thành option cho field select/radio của Puck. */
+/** Biến một bảng rule { key: { label } } thành option cho field select/radio của panel thuộc tính. */
 export function ruleOptions<K extends string>(table: Record<K, { label: string }>) {
   return (Object.keys(table) as K[]).map((value) => ({ value, label: table[value].label }));
 }
